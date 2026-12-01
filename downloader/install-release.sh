@@ -61,10 +61,10 @@ esac
 # files. Bumping VERSION means downloading both archives fresh, computing
 # their real sha256 yourself, and updating both VERSION and the table
 # below in the same change - see downloader/VENDORED.md.
-VERSION='v5.57.0'
+VERSION='v5.57.2'
 declare -A SHA256_BY_MACHINE=(
-    ['64']='c17a3998748d967522d304fead3af68ae3b425a6cc59972938e1b5bdf4a446e1'
-    ['arm64-v8a']='adc6e281a99b66e370d853e7f1b3d60bffc0652dc974770dd47438ac94340ced'
+    ['64']='b53cf6eb5d8f8876a66e5ffd3d42f156ff75ccd896dcf9d8040194e425dccbe6'
+    ['arm64-v8a']='4f92a8ad120a6154301d38fed11a20cff514c7cc8703d3d44d295d6806ce27d7'
 )
 
 TMP_DIRECTORY="$(mktemp -d)/"

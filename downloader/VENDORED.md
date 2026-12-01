@@ -17,14 +17,19 @@ architectures (unchanged, informational), but refuses to install on one with no 
 rather than proceeding unverified.
 
 - Source: <https://github.com/v2fly/v2ray-core>
-- Version: `v5.57.0` (prerelease, adopted inside the 1-week cooldown to clear OSV findings in the bundled binary)
-- Pinned on: 2026-11-26
+- Version: `v5.57.2` (prerelease - this project tracks v2ray-core prereleases, see below)
+- Pinned on: 2026-12-01
 - sha256:
-  - `v2ray-linux-64.zip`: `c17a3998748d967522d304fead3af68ae3b425a6cc59972938e1b5bdf4a446e1`
-  - `v2ray-linux-arm64-v8a.zip`: `adc6e281a99b66e370d853e7f1b3d60bffc0652dc974770dd47438ac94340ced`
+  - `v2ray-linux-64.zip`: `b53cf6eb5d8f8876a66e5ffd3d42f156ff75ccd896dcf9d8040194e425dccbe6`
+  - `v2ray-linux-arm64-v8a.zip`: `4f92a8ad120a6154301d38fed11a20cff514c7cc8703d3d44d295d6806ce27d7`
 - Cross-checked against the published `.dgst` files' own `SHA2-256` lines for the same
   release (independently downloaded, not trusted blindly - both matched the sha256 computed
   directly from the downloaded archive bytes).
+
+Prereleases are tracked deliberately: v2fly publishes fixes as prereleases and often leaves
+them that way for weeks, and the bundled Go toolchain/libraries are what OSV flags. So
+`just check-vendored` / `just upgrade-vendored v2ray-core` compare against the newest
+non-draft release, prerelease or not, rather than GitHub's "latest" (which skips them).
 
 To upgrade: read the release notes at
 <https://github.com/v2fly/v2ray-core/releases>, download both

@@ -122,6 +122,29 @@ class TestGithubLatestMatchingReleaseTag:
         assert cv.github_latest_matching_release_tag("x/y", "en_core_web_sm-") is None
 
 
+class TestGithubNewestReleaseTagIncludingPrereleases:
+    def test_takes_newest_prerelease(self, monkeypatch):
+        releases = [
+            {"tag_name": "v5.57.2", "draft": False, "prerelease": True},
+            {"tag_name": "v5.57.1", "draft": False, "prerelease": False},
+        ]
+        monkeypatch.setattr(cv, "_http_json", lambda url: releases)
+        assert cv.github_newest_release_tag_including_prereleases("x/y") == "v5.57.2"
+
+    def test_skips_drafts(self, monkeypatch):
+        releases = [
+            {"tag_name": "v5.58.0", "draft": True, "prerelease": True},
+            {"tag_name": "v5.57.2", "draft": False, "prerelease": True},
+        ]
+        monkeypatch.setattr(cv, "_http_json", lambda url: releases)
+        assert cv.github_newest_release_tag_including_prereleases("x/y") == "v5.57.2"
+
+    def test_raises_fetch_error_when_no_releases(self, monkeypatch):
+        monkeypatch.setattr(cv, "_http_json", lambda url: [])
+        with pytest.raises(cv.FETCH_ERRORS):
+            cv.github_newest_release_tag_including_prereleases("x/y")
+
+
 class TestSpacyPin:
     def test_current_reads_pinned_version(self, tmp_path, monkeypatch):
         f = tmp_path / "pyproject.toml"

@@ -122,6 +122,17 @@ def github_latest_release_tag(owner_repo: str) -> str:
     return data["tag_name"]  # type: ignore[index]
 
 
+def github_newest_release_tag_including_prereleases(owner_repo: str) -> str:
+    """/releases/latest skips prereleases, so list releases instead and take the
+    newest non-draft one, prerelease or not (the API lists newest first).
+    """
+    data = _http_json(f"https://api.github.com/repos/{owner_repo}/releases?per_page=20")
+    for release in data:  # type: ignore[union-attr]
+        if not release["draft"]:
+            return release["tag_name"]
+    raise ValueError(f"no published releases found for {owner_repo}")
+
+
 def github_latest_matching_release_tag(owner_repo: str, prefix: str) -> str | None:
     """spacy-models has one release per model+version (e.g. "en_core_web_sm-3.8.0"),
     not one release per repo, so the plain "latest release" endpoint could just as
@@ -322,7 +333,10 @@ def v2ray_current() -> str:
 
 
 def v2ray_latest() -> str:
-    return github_latest_release_tag("v2fly/v2ray-core")
+    # Prereleases included on purpose: v2fly ships fixes (including ones that
+    # clear OSV findings in the bundled binary) as prereleases first, and they
+    # often stay that way for weeks - see downloader/VENDORED.md.
+    return github_newest_release_tag_including_prereleases("v2fly/v2ray-core")
 
 
 def v2ray_upgrade(new_version: str) -> list[str]:

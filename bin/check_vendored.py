@@ -38,6 +38,7 @@ files.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -339,13 +340,35 @@ def v2ray_latest() -> str:
     return github_newest_release_tag_including_prereleases("v2fly/v2ray-core")
 
 
+def _dgst_sha256(dgst_text: str) -> str:
+    """The SHA2-256 value from a v2fly .dgst file ("SHA2-256= <hex>" line)."""
+    match = re.search(r"^SHA2-256=\s*([0-9a-f]{64})\s*$", dgst_text, re.MULTILINE)
+    if not match:
+        raise ValueError("no SHA2-256 line in .dgst file")
+    return match.group(1)
+
+
 def v2ray_upgrade(new_version: str) -> list[str]:
+    """Also safe to run unattended (.github/workflows/v2ray-upgrade.yml): every
+    archive's computed sha256 must match its release .dgst before anything is
+    written, and the VENDORED.md pin lines (version, date, hashes) are updated
+    along with install-release.sh, so the result is a complete change.
+    """
     old = v2ray_current()
     machines = ("64", "arm64-v8a")
     hashes = {}
     for machine in machines:
         url = f"https://github.com/v2fly/v2ray-core/releases/download/{new_version}/v2ray-linux-{machine}.zip"
-        hashes[machine] = hashlib.sha256(_http_bytes(url)).hexdigest()
+        computed = hashlib.sha256(_http_bytes(url)).hexdigest()
+        published = _dgst_sha256(_http_text(f"{url}.dgst"))
+        if computed != published:
+            raise RuntimeError(
+                f"v2ray-linux-{machine}.zip: computed sha256 {computed} does not match the "
+                f"release .dgst's {published} - refusing to pin"
+            )
+        hashes[machine] = computed
+
+    old_hashes = dict(re.findall(r"\['([^']+)'\]='([0-9a-f]{64})'", DOWNLOADER_INSTALL_SH.read_text(encoding="utf-8")))
 
     text = DOWNLOADER_INSTALL_SH.read_text(encoding="utf-8")
     old_version_pin = f"VERSION='{old}'"
@@ -360,18 +383,35 @@ def v2ray_upgrade(new_version: str) -> list[str]:
         )
         if count != 1:
             raise RuntimeError(f"could not replace the {machine!r} sha256 entry in downloader/install-release.sh")
+
+    md = DOWNLOADER_VENDORED.read_text(encoding="utf-8")
+    new_md, count = re.subn(r"^(- Version: `)[^`]+(`)", rf"\g<1>{new_version}\g<2>", md, count=1, flags=re.MULTILINE)
+    if count != 1:
+        raise RuntimeError("could not find the '- Version:' line in downloader/VENDORED.md")
+    new_md, count = re.subn(
+        r"^(- Pinned on: )\d{4}-\d{2}-\d{2}",
+        rf"\g<1>{datetime.date.today().isoformat()}",
+        new_md,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if count != 1:
+        raise RuntimeError("could not find the '- Pinned on:' line in downloader/VENDORED.md")
+    for machine in machines:
+        old_hash = old_hashes.get(machine)
+        if not old_hash or new_md.count(old_hash) != 1:
+            raise RuntimeError(f"could not find the {machine!r} sha256 in downloader/VENDORED.md")
+        new_md = new_md.replace(old_hash, hashes[machine])
+
     DOWNLOADER_INSTALL_SH.write_text(new_text, encoding="utf-8")
+    DOWNLOADER_VENDORED.write_text(new_md, encoding="utf-8")
 
     return [
-        f"downloader/install-release.sh: v2ray-core {old} -> {new_version}",
+        f"downloader/install-release.sh and downloader/VENDORED.md: v2ray-core {old} -> {new_version}",
         f"  sha256 v2ray-linux-64.zip: {hashes['64']}",
         f"  sha256 v2ray-linux-arm64-v8a.zip: {hashes['arm64-v8a']}",
-        (
-            "Cross-check both against the release's own .dgst file's SHA2-256 line before trusting "
-            "them (see downloader/VENDORED.md - a compromised release would control both the archive "
-            "and its own .dgst, so this download alone isn't independent verification)."
-        ),
-        "Update downloader/VENDORED.md by hand with the version/hashes above and a new 'Pinned on' date.",
+        "Both matched the release's own .dgst SHA2-256 lines.",
+        f"Read the release notes: https://github.com/v2fly/v2ray-core/releases/tag/{new_version}",
     ]
 
 

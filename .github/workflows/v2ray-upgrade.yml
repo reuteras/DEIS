@@ -1,0 +1,109 @@
+---
+# Dependabot can't bump downloader/install-release.sh (a hand-pinned GitHub
+# release binary, not a package manifest) and has no "follow prereleases"
+# setting, so this does that job for v2ray-core: daily, it runs
+# bin/check_vendored.py's upgrade - newest non-draft release, prereleases
+# included, each archive's sha256 checked against its release .dgst - and
+# opens or updates a PR on the automation/v2ray-core branch. See
+# downloader/VENDORED.md.
+#
+# Token: PRs opened with the default github.token don't trigger other
+# workflows, so the required "Checks passed" check would never run on them.
+# Set the AUTOMATION_PR_TOKEN secret (a fine-grained PAT for this repo with
+# Contents and Pull requests read/write) to get full CI. Without it, the
+# fallback github.token also needs "Allow GitHub Actions to create and
+# approve pull requests" enabled in Settings > Actions > General.
+name: v2ray-core upgrade
+
+"on":
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: v2ray-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    name: Upgrade v2ray-core
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'reuteras'
+    permissions:
+      contents: write # pushing the automation branch (github.token fallback)
+      pull-requests: write # opening/updating the PR (github.token fallback)
+    env:
+      BRANCH: automation/v2ray-core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Apply an available upgrade
+        id: upgrade
+        env:
+          # Read-only use: only the releases API, to avoid the anonymous rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 bin/check_vendored.py upgrade v2ray-core | tee "$RUNNER_TEMP/notes.txt"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(sed -n "s/^VERSION='\(.*\)'$/\1/p" downloader/install-release.sh)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.upgrade.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN || github.token }}
+          HAS_PAT: ${{ secrets.AUTOMATION_PR_TOKEN != '' }}
+          VERSION: ${{ steps.upgrade.outputs.version }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          # Already proposed: the branch pins the same install-release.sh.
+          # Compare only that file - VENDORED.md's "Pinned on" date changes daily.
+          if git fetch --quiet "$remote" "$BRANCH" 2>/dev/null &&
+            git diff --quiet FETCH_HEAD -- downloader/install-release.sh; then
+            echo "$BRANCH already proposes v2ray-core $VERSION - nothing to do."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -am "Upgrade v2ray-core to $VERSION"
+          # The branch belongs to this workflow; replacing it with a fresh
+          # commit on the current base is how a newer release supersedes it.
+          git push --force "$remote" "HEAD:refs/heads/$BRANCH"
+
+          title="Upgrade v2ray-core to $VERSION"
+          {
+            echo "Automated by \`.github/workflows/v2ray-upgrade.yml\` (see \`downloader/VENDORED.md\`)."
+            echo
+            echo "Release notes: https://github.com/v2fly/v2ray-core/releases/tag/$VERSION"
+            echo "Read them before merging - this may be a prerelease."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/notes.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          owner="${GITHUB_REPOSITORY%%/*}"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$owner:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" \
+              -f title="$title" -F body=@"$RUNNER_TEMP/body.md" --silent
+            echo "Updated PR #$number."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$BRANCH" -f base="$BASE" \
+              -f title="$title" -F body=@"$RUNNER_TEMP/body.md" --jq '"Opened " + .html_url'
+          fi
+
+          if [ "$HAS_PAT" != "true" ]; then
+            echo "::warning::AUTOMATION_PR_TOKEN is not set: the PR was pushed with github.token, so CI won't run on it. See the comment at the top of this workflow."
+          fi

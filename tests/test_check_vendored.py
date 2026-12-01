@@ -145,6 +145,29 @@ class TestGithubNewestReleaseTagIncludingPrereleases:
             cv.github_newest_release_tag_including_prereleases("x/y")
 
 
+class TestV2rayUpgrade:
+    DGST = "MD5= 0123\nSHA2-256= " + "a" * 64 + "\nSHA2-512= ff\n"
+
+    def test_reads_sha256_from_dgst(self):
+        assert cv._dgst_sha256(self.DGST) == "a" * 64
+
+    def test_dgst_without_sha256_is_an_error(self):
+        with pytest.raises(ValueError):
+            cv._dgst_sha256("MD5= 0123\n")
+
+    def test_refuses_to_pin_on_dgst_mismatch(self, monkeypatch, tmp_path):
+        install_sh = tmp_path / "install-release.sh"
+        install_sh.write_text("VERSION='v1.0.0'\n['64']='" + "0" * 64 + "'\n['arm64-v8a']='" + "1" * 64 + "'\n")
+        monkeypatch.setattr(cv, "DOWNLOADER_INSTALL_SH", install_sh)
+        monkeypatch.setattr(cv, "DOWNLOADER_VENDORED", tmp_path / "VENDORED.md")
+        monkeypatch.setattr(cv, "_http_bytes", lambda url: b"archive")
+        monkeypatch.setattr(cv, "_http_text", lambda url: self.DGST)  # "a"*64, not sha256(b"archive")
+        before = install_sh.read_text()
+        with pytest.raises(RuntimeError, match="does not match"):
+            cv.v2ray_upgrade("v2.0.0")
+        assert install_sh.read_text() == before
+
+
 class TestSpacyPin:
     def test_current_reads_pinned_version(self, tmp_path, monkeypatch):
         f = tmp_path / "pyproject.toml"

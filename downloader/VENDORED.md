@@ -17,7 +17,7 @@ architectures (unchanged, informational), but refuses to install on one with no 
 rather than proceeding unverified.
 
 - Source: <https://github.com/v2fly/v2ray-core>
-- Version: `v5.57.2` (prerelease - this project tracks v2ray-core prereleases, see below)
+- Version: `v5.57.2` (prereleases are tracked, see below; bumped by `.github/workflows/v2ray-upgrade.yml`)
 - Pinned on: 2026-12-01
 - sha256:
   - `v2ray-linux-64.zip`: `b53cf6eb5d8f8876a66e5ffd3d42f156ff75ccd896dcf9d8040194e425dccbe6`
@@ -31,7 +31,15 @@ them that way for weeks, and the bundled Go toolchain/libraries are what OSV fla
 `just check-vendored` / `just upgrade-vendored v2ray-core` compare against the newest
 non-draft release, prerelease or not, rather than GitHub's "latest" (which skips them).
 
-To upgrade: read the release notes at
+Upgrades are automated: `.github/workflows/v2ray-upgrade.yml` runs daily (and on demand),
+runs `bin/check_vendored.py upgrade v2ray-core` and opens or updates a PR on the
+`automation/v2ray-core` branch. That upgrade refuses to pin unless each archive's computed
+sha256 matches its release `.dgst`, and updates the version/date/hash lines above along
+with `install-release.sh`. Read the linked release notes before merging. The `.dgst` check
+catches corrupted or swapped downloads, not a compromised release (which controls both
+files), so the review is the real gate.
+
+To upgrade by hand instead (`just upgrade-vendored v2ray-core` does the same as the workflow): read the release notes at
 <https://github.com/v2fly/v2ray-core/releases>, download both
 `v2ray-linux-64.zip` and `v2ray-linux-arm64-v8a.zip` for the new version, compute their
 sha256 yourself (`sha256sum`), and update `VERSION` and `SHA256_BY_MACHINE` in

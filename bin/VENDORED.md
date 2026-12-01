@@ -11,15 +11,16 @@ was explicitly raised for confirmation, per this project's minimize-dependencies
 new dependency of this size (spaCy itself pulls in ~24 packages, including numpy/thinc) isn't
 picked unilaterally.
 
-Both the `spacy` package and its two per-language model wheels (not on PyPI's index - fetched
-directly from GitHub Releases) are pinned exactly in `bin/pyproject.toml`/`uv.lock`, with `uv`
+The `spacy` package has a `>=` floor in `bin/pyproject.toml` (since ab2037e) and is pinned
+exactly in `uv.lock`; its two per-language model wheels (not on PyPI's index - fetched
+directly from GitHub Releases) are pinned exactly in both, with `uv`
 recording each wheel's own sha256 in `uv.lock` from the actual download - the same integrity
 guarantee `--hash`-pinning a `requirements.txt` line gives, just uv-native. "sm" (small) tier
 for both languages, not "md"/"lg": real trained NER without the much larger word-vector data
 those tiers add, which entity extraction doesn't need.
 
 - Source: <https://pypi.org/project/spacy/>, <https://github.com/explosion/spacy-models>
-- spaCy version: 3.8.16
+- spaCy version: 3.8.18 (resolved in `uv.lock`; floor `>=3.8.16`)
 - `en_core_web_sm` version: 3.8.0, sha256
   `1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85`
 - `sv_core_news_sm` version: 3.8.0, sha256

@@ -7,17 +7,20 @@ is a real binary, not something practical to vendor into git), but pins the vers
 checks the download against a hash recorded here, rather than trusting whatever the
 download returns.
 
-- Source: <https://www.7-zip.org/download.html>
-- Version: 26.03
-- Pinned on: 2026-09-04
+- Source: <https://www.7-zip.org/download.html> (files from its linked
+  <https://github.com/ip7z/7zip/releases>)
+- Version: 26.06
+- Pinned on: 2026-12-01
 - sha256:
-  - `7z2603-linux-x64.tar.xz`: `dc99eff5008f1ab79bd7084c68513701547a808a89502bf4133683535ab3c695`
-  - `7z2603-linux-arm64.tar.xz`: `2389ba20e4d8295e8709c20b6263b69bd1ec4972fe38a04ad7a1badbf595b996`
+  - `7z2606-linux-x64.tar.xz`: `2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e`
+  - `7z2606-linux-arm64.tar.xz`: `edcc408aacce77da5223728f2eceb5e9f6dc713b8a9df934ad21e2a7f7560627`
 
 To upgrade: read the 7-Zip changelog, download both architectures' tarballs from
-`https://www.7-zip.org/a/7z<version>-linux-<arch>.tar.xz`, record their sha256 here and in
+`https://github.com/ip7z/7zip/releases/download/<NN.NN>/7z<NNNN>-linux-<arch>.tar.xz`
+(7-zip.org's download page links there; the old `https://www.7-zip.org/a/` path has no
+files after 26.03, and GitHub's 26.03 files hash identically to the ones pinned from it), record their sha256 here and in
 `VERSION`/`SHA256` in `install.sh`, and verify the change is reviewed rather than automated -
-7-zip.org does not publish independent per-file checksums, so this hash is only as
+7-Zip does not publish independent per-file checksums, so this hash is only as
 trustworthy as the download that produced it.
 
 ## msoffcrypto-tool
@@ -30,8 +33,8 @@ enforces PEP 668 (no unmanaged system-wide `pip install`); `python3-venv` itself
 build-time only and autoremoved afterwards, same as `wget`/`xz-utils`.
 
 - Source: <https://pypi.org/project/msoffcrypto-tool/>
-- Version: 6.0.0
-- Pinned on: 2026-09-09
+- Version: 6.1.0 (requires Python >= 3.11; dependencies unchanged)
+- Pinned on: 2026-12-01
 
 To upgrade: read the changelog on <https://github.com/nolze/msoffcrypto-tool/releases>,
 check what its own dependencies (`cryptography`, `olefile`) pull in at the new version, and

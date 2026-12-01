@@ -122,27 +122,76 @@ class TestGithubLatestMatchingReleaseTag:
         assert cv.github_latest_matching_release_tag("x/y", "en_core_web_sm-") is None
 
 
-class TestSpacyPin:
-    def test_current_reads_pinned_version(self, tmp_path, monkeypatch):
-        f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
-        monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
-        assert cv.spacy_current() == "3.8.16"
+class TestGithubNewestReleaseTagIncludingPrereleases:
+    def test_takes_newest_prerelease(self, monkeypatch):
+        releases = [
+            {"tag_name": "v5.57.2", "draft": False, "prerelease": True},
+            {"tag_name": "v5.57.1", "draft": False, "prerelease": False},
+        ]
+        monkeypatch.setattr(cv, "_http_json", lambda url: releases)
+        assert cv.github_newest_release_tag_including_prereleases("x/y") == "v5.57.2"
 
-    def test_current_missing_pin_raises(self, tmp_path, monkeypatch):
-        f = tmp_path / "pyproject.toml"
-        f.write_text("dependencies = []\n")
-        monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
+    def test_skips_drafts(self, monkeypatch):
+        releases = [
+            {"tag_name": "v5.58.0", "draft": True, "prerelease": True},
+            {"tag_name": "v5.57.2", "draft": False, "prerelease": True},
+        ]
+        monkeypatch.setattr(cv, "_http_json", lambda url: releases)
+        assert cv.github_newest_release_tag_including_prereleases("x/y") == "v5.57.2"
+
+    def test_raises_fetch_error_when_no_releases(self, monkeypatch):
+        monkeypatch.setattr(cv, "_http_json", lambda url: [])
+        with pytest.raises(cv.FETCH_ERRORS):
+            cv.github_newest_release_tag_including_prereleases("x/y")
+
+
+class TestV2rayUpgrade:
+    DGST = "MD5= 0123\nSHA2-256= " + "a" * 64 + "\nSHA2-512= ff\n"
+
+    def test_reads_sha256_from_dgst(self):
+        assert cv._dgst_sha256(self.DGST) == "a" * 64
+
+    def test_dgst_without_sha256_is_an_error(self):
+        with pytest.raises(ValueError):
+            cv._dgst_sha256("MD5= 0123\n")
+
+    def test_refuses_to_pin_on_dgst_mismatch(self, monkeypatch, tmp_path):
+        install_sh = tmp_path / "install-release.sh"
+        install_sh.write_text("VERSION='v1.0.0'\n['64']='" + "0" * 64 + "'\n['arm64-v8a']='" + "1" * 64 + "'\n")
+        monkeypatch.setattr(cv, "DOWNLOADER_INSTALL_SH", install_sh)
+        monkeypatch.setattr(cv, "DOWNLOADER_VENDORED", tmp_path / "VENDORED.md")
+        monkeypatch.setattr(cv, "_http_bytes", lambda url: b"archive")
+        monkeypatch.setattr(cv, "_http_text", lambda url: self.DGST)  # "a"*64, not sha256(b"archive")
+        before = install_sh.read_text()
+        with pytest.raises(RuntimeError, match="does not match"):
+            cv.v2ray_upgrade("v2.0.0")
+        assert install_sh.read_text() == before
+
+
+class TestSpacyPin:
+    LOCK = '[[package]]\nname = "spacy"\nversion = "3.8.18"\nsource = { registry = "x" }\n'
+
+    def test_current_reads_locked_version(self, tmp_path, monkeypatch):
+        f = tmp_path / "uv.lock"
+        f.write_text('[[package]]\nname = "spacy-legacy"\nversion = "1.0.0"\n\n' + self.LOCK)
+        monkeypatch.setattr(cv, "UV_LOCK", f)
+        assert cv.spacy_current() == "3.8.18"
+
+    def test_current_missing_from_lock_raises(self, tmp_path, monkeypatch):
+        f = tmp_path / "uv.lock"
+        f.write_text("version = 1\n")
+        monkeypatch.setattr(cv, "UV_LOCK", f)
         with pytest.raises(RuntimeError, match="not find"):
             cv.spacy_current()
 
-    def test_upgrade_replaces_pin(self, tmp_path, monkeypatch):
+    @pytest.mark.parametrize("op", ["==", ">="])
+    def test_upgrade_replaces_requirement_keeping_operator(self, tmp_path, monkeypatch, op):
         f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
+        f.write_text(f'dependencies = [\n    "spacy{op}3.8.16",\n]\n')
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
         notes = cv.spacy_upgrade("3.9.0")
-        assert '"spacy==3.9.0"' in f.read_text()
-        assert any("3.8.16 -> 3.9.0" in note for note in notes)
+        assert f'"spacy{op}3.9.0"' in f.read_text()
+        assert any(f"spacy{op}3.8.16 -> spacy{op}3.9.0" in note for note in notes)
 
     def test_upgrade_same_version_still_succeeds(self, tmp_path, monkeypatch):
         # Regression test: the first implementation of this (and
@@ -153,22 +202,18 @@ class TestSpacyPin:
         # was wrongly reported as "pin not found". Confirmed live against
         # this project's own already-current pins before being fixed.
         f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
+        f.write_text('dependencies = [\n    "spacy>=3.8.16",\n]\n')
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
         notes = cv.spacy_upgrade("3.8.16")
-        assert '"spacy==3.8.16"' in f.read_text()
-        assert any("3.8.16 -> 3.8.16" in note for note in notes)
+        assert '"spacy>=3.8.16"' in f.read_text()
+        assert any("3.8.16 -> spacy>=3.8.16" in note for note in notes)
 
-    def test_upgrade_missing_pin_raises_without_writing(self, tmp_path, monkeypatch):
+    def test_upgrade_missing_requirement_raises_without_writing(self, tmp_path, monkeypatch):
         f = tmp_path / "pyproject.toml"
-        original = 'dependencies = [\n    "spacy==3.8.16",\n]\n'
+        original = "dependencies = []\n"
         f.write_text(original)
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
-        # Corrupt the file between current()'s read and upgrade()'s own -
-        # simulated here by monkeypatching spacy_current directly, since
-        # upgrade() calls it again itself.
-        monkeypatch.setattr(cv, "spacy_current", lambda: "9.9.9")
-        with pytest.raises(RuntimeError, match="not found to replace"):
+        with pytest.raises(RuntimeError, match="not find"):
             cv.spacy_upgrade("3.10.0")
         assert f.read_text() == original
 

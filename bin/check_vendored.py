@@ -38,6 +38,7 @@ files.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -66,6 +67,7 @@ USER_AGENT = "DEIS-check-vendored/1.0 (+https://github.com/reuteras/DEIS)"
 GITHUB_TOKEN: str | None = None
 
 BIN_PYPROJECT = REPO_ROOT / "bin" / "pyproject.toml"
+UV_LOCK = REPO_ROOT / "uv.lock"
 BIN_VENDORED = REPO_ROOT / "bin" / "VENDORED.md"
 UNPACK_DOCKERFILE = REPO_ROOT / "unpack" / "Dockerfile"
 UNPACK_INSTALL_SH = REPO_ROOT / "unpack" / "install.sh"
@@ -122,6 +124,17 @@ def github_latest_release_tag(owner_repo: str) -> str:
     return data["tag_name"]  # type: ignore[index]
 
 
+def github_newest_release_tag_including_prereleases(owner_repo: str) -> str:
+    """/releases/latest skips prereleases, so list releases instead and take the
+    newest non-draft one, prerelease or not (the API lists newest first).
+    """
+    data = _http_json(f"https://api.github.com/repos/{owner_repo}/releases?per_page=20")
+    for release in data:  # type: ignore[union-attr]
+        if not release["draft"]:
+            return release["tag_name"]
+    raise ValueError(f"no published releases found for {owner_repo}")
+
+
 def github_latest_matching_release_tag(owner_repo: str, prefix: str) -> str | None:
     """spacy-models has one release per model+version (e.g. "en_core_web_sm-3.8.0"),
     not one release per repo, so the plain "latest release" endpoint could just as
@@ -144,10 +157,23 @@ def github_latest_matching_release_tag(owner_repo: str, prefix: str) -> str | No
 # spaCy (bin/pyproject.toml, bin/VENDORED.md)
 
 
-def spacy_current() -> str:
-    match = re.search(r'"spacy==([\d.]+)"', BIN_PYPROJECT.read_text(encoding="utf-8"))
+def _spacy_requirement() -> tuple[str, str]:
+    """spaCy's requirement in bin/pyproject.toml as (operator, version): a
+    ">=" floor since ab2037e, or an exact "==" pin as before that.
+    """
+    match = re.search(r'"spacy(==|>=)([\d.]+)"', BIN_PYPROJECT.read_text(encoding="utf-8"))
     if not match:
-        raise RuntimeError("could not find a spacy== pin in bin/pyproject.toml")
+        raise RuntimeError("could not find a spacy== or spacy>= requirement in bin/pyproject.toml")
+    return match.group(1), match.group(2)
+
+
+def spacy_current() -> str:
+    """The version that actually ships: uv.lock's resolved spaCy, not the
+    pyproject floor (which stays put while re-locks pick up newer releases).
+    """
+    match = re.search(r'^name = "spacy"\nversion = "([^"]+)"$', UV_LOCK.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        raise RuntimeError("could not find spacy's resolved version in uv.lock")
     return match.group(1)
 
 
@@ -156,26 +182,26 @@ def spacy_latest() -> str:
 
 
 def spacy_upgrade(new_version: str) -> list[str]:
-    old = spacy_current()
-    old_pin = f'"spacy=={old}"'
+    op, old = _spacy_requirement()
+    old_req = f'"spacy{op}{old}"'
     text = BIN_PYPROJECT.read_text(encoding="utf-8")
     # Checked before replacing, not by comparing before/after text: a
     # same-version --force re-pin (old == new_version) would otherwise
     # leave the text byte-identical even on a real, successful
     # substitution, and be misread as "pin not found" - confirmed live,
     # this exact bug is why this comment (and the fix) exist.
-    if old_pin not in text:
-        raise RuntimeError("spacy== pin not found to replace in bin/pyproject.toml")
-    new_text = text.replace(old_pin, f'"spacy=={new_version}"', 1)
+    if old_req not in text:
+        raise RuntimeError(f"spacy{op} requirement not found to replace in bin/pyproject.toml")
+    new_text = text.replace(old_req, f'"spacy{op}{new_version}"', 1)
     BIN_PYPROJECT.write_text(new_text, encoding="utf-8")
     return [
-        f"bin/pyproject.toml: spacy=={old} -> {new_version}",
+        f"bin/pyproject.toml: spacy{op}{old} -> spacy{op}{new_version}",
         (
             "Check the two model wheels (en_core_web_sm/sv_core_news_sm) still have a release "
             "compatible with this spacy version before running 'just update' - see "
             "https://github.com/explosion/spacy-models/releases"
         ),
-        "Run 'just update' to refresh bin/uv.lock/bin/requirements.txt.",
+        "Run 'just update' to refresh uv.lock/bin/requirements.txt.",
         f"Update bin/VENDORED.md by hand: spaCy version {old} -> {new_version}, new 'Pinned on' date.",
     ]
 
@@ -281,7 +307,10 @@ def sevenzip_upgrade(new_version: str) -> list[str]:
     hashes = {}
     for arch in ("arm64", "x64"):
         archive = f"7z{raw_new}-linux-{arch}.tar.xz"
-        hashes[arch] = hashlib.sha256(_http_bytes(f"https://www.7-zip.org/a/{archive}")).hexdigest()
+        # Same host install.sh downloads from - 7-zip.org's download page links
+        # there; the old www.7-zip.org/a/ path has no files after 26.03.
+        url = f"https://github.com/ip7z/7zip/releases/download/{new_version}/{archive}"
+        hashes[arch] = hashlib.sha256(_http_bytes(url)).hexdigest()
 
     text = UNPACK_INSTALL_SH.read_text(encoding="utf-8")
     old_version_pin = f'VERSION="{raw_old}"'
@@ -322,16 +351,41 @@ def v2ray_current() -> str:
 
 
 def v2ray_latest() -> str:
-    return github_latest_release_tag("v2fly/v2ray-core")
+    # Prereleases included on purpose: v2fly ships fixes (including ones that
+    # clear OSV findings in the bundled binary) as prereleases first, and they
+    # often stay that way for weeks - see downloader/VENDORED.md.
+    return github_newest_release_tag_including_prereleases("v2fly/v2ray-core")
+
+
+def _dgst_sha256(dgst_text: str) -> str:
+    """The SHA2-256 value from a v2fly .dgst file ("SHA2-256= <hex>" line)."""
+    match = re.search(r"^SHA2-256=\s*([0-9a-f]{64})\s*$", dgst_text, re.MULTILINE)
+    if not match:
+        raise ValueError("no SHA2-256 line in .dgst file")
+    return match.group(1)
 
 
 def v2ray_upgrade(new_version: str) -> list[str]:
+    """Also safe to run unattended (.github/workflows/v2ray-upgrade.yml): every
+    archive's computed sha256 must match its release .dgst before anything is
+    written, and the VENDORED.md pin lines (version, date, hashes) are updated
+    along with install-release.sh, so the result is a complete change.
+    """
     old = v2ray_current()
     machines = ("64", "arm64-v8a")
     hashes = {}
     for machine in machines:
         url = f"https://github.com/v2fly/v2ray-core/releases/download/{new_version}/v2ray-linux-{machine}.zip"
-        hashes[machine] = hashlib.sha256(_http_bytes(url)).hexdigest()
+        computed = hashlib.sha256(_http_bytes(url)).hexdigest()
+        published = _dgst_sha256(_http_text(f"{url}.dgst"))
+        if computed != published:
+            raise RuntimeError(
+                f"v2ray-linux-{machine}.zip: computed sha256 {computed} does not match the "
+                f"release .dgst's {published} - refusing to pin"
+            )
+        hashes[machine] = computed
+
+    old_hashes = dict(re.findall(r"\['([^']+)'\]='([0-9a-f]{64})'", DOWNLOADER_INSTALL_SH.read_text(encoding="utf-8")))
 
     text = DOWNLOADER_INSTALL_SH.read_text(encoding="utf-8")
     old_version_pin = f"VERSION='{old}'"
@@ -346,18 +400,35 @@ def v2ray_upgrade(new_version: str) -> list[str]:
         )
         if count != 1:
             raise RuntimeError(f"could not replace the {machine!r} sha256 entry in downloader/install-release.sh")
+
+    md = DOWNLOADER_VENDORED.read_text(encoding="utf-8")
+    new_md, count = re.subn(r"^(- Version: `)[^`]+(`)", rf"\g<1>{new_version}\g<2>", md, count=1, flags=re.MULTILINE)
+    if count != 1:
+        raise RuntimeError("could not find the '- Version:' line in downloader/VENDORED.md")
+    new_md, count = re.subn(
+        r"^(- Pinned on: )\d{4}-\d{2}-\d{2}",
+        rf"\g<1>{datetime.datetime.now(tz=datetime.UTC).date().isoformat()}",
+        new_md,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if count != 1:
+        raise RuntimeError("could not find the '- Pinned on:' line in downloader/VENDORED.md")
+    for machine in machines:
+        old_hash = old_hashes.get(machine)
+        if not old_hash or new_md.count(old_hash) != 1:
+            raise RuntimeError(f"could not find the {machine!r} sha256 in downloader/VENDORED.md")
+        new_md = new_md.replace(old_hash, hashes[machine])
+
     DOWNLOADER_INSTALL_SH.write_text(new_text, encoding="utf-8")
+    DOWNLOADER_VENDORED.write_text(new_md, encoding="utf-8")
 
     return [
-        f"downloader/install-release.sh: v2ray-core {old} -> {new_version}",
+        f"downloader/install-release.sh and downloader/VENDORED.md: v2ray-core {old} -> {new_version}",
         f"  sha256 v2ray-linux-64.zip: {hashes['64']}",
         f"  sha256 v2ray-linux-arm64-v8a.zip: {hashes['arm64-v8a']}",
-        (
-            "Cross-check both against the release's own .dgst file's SHA2-256 line before trusting "
-            "them (see downloader/VENDORED.md - a compromised release would control both the archive "
-            "and its own .dgst, so this download alone isn't independent verification)."
-        ),
-        "Update downloader/VENDORED.md by hand with the version/hashes above and a new 'Pinned on' date.",
+        "Both matched the release's own .dgst SHA2-256 lines.",
+        f"Read the release notes: https://github.com/v2fly/v2ray-core/releases/tag/{new_version}",
     ]
 
 

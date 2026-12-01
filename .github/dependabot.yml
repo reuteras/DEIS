@@ -1,4 +1,7 @@
 ---
+# Not covered by Dependabot: v2ray-core (a hand-pinned release binary in
+# downloader/install-release.sh, tracked including prereleases) - see
+# .github/workflows/v2ray-upgrade.yml. Other hand pins: `just check-vendored`.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

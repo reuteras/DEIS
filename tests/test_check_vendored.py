@@ -169,26 +169,29 @@ class TestV2rayUpgrade:
 
 
 class TestSpacyPin:
-    def test_current_reads_pinned_version(self, tmp_path, monkeypatch):
-        f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
-        monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
-        assert cv.spacy_current() == "3.8.16"
+    LOCK = '[[package]]\nname = "spacy"\nversion = "3.8.18"\nsource = { registry = "x" }\n'
 
-    def test_current_missing_pin_raises(self, tmp_path, monkeypatch):
-        f = tmp_path / "pyproject.toml"
-        f.write_text("dependencies = []\n")
-        monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
+    def test_current_reads_locked_version(self, tmp_path, monkeypatch):
+        f = tmp_path / "uv.lock"
+        f.write_text('[[package]]\nname = "spacy-legacy"\nversion = "1.0.0"\n\n' + self.LOCK)
+        monkeypatch.setattr(cv, "UV_LOCK", f)
+        assert cv.spacy_current() == "3.8.18"
+
+    def test_current_missing_from_lock_raises(self, tmp_path, monkeypatch):
+        f = tmp_path / "uv.lock"
+        f.write_text("version = 1\n")
+        monkeypatch.setattr(cv, "UV_LOCK", f)
         with pytest.raises(RuntimeError, match="not find"):
             cv.spacy_current()
 
-    def test_upgrade_replaces_pin(self, tmp_path, monkeypatch):
+    @pytest.mark.parametrize("op", ["==", ">="])
+    def test_upgrade_replaces_requirement_keeping_operator(self, tmp_path, monkeypatch, op):
         f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
+        f.write_text(f'dependencies = [\n    "spacy{op}3.8.16",\n]\n')
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
         notes = cv.spacy_upgrade("3.9.0")
-        assert '"spacy==3.9.0"' in f.read_text()
-        assert any("3.8.16 -> 3.9.0" in note for note in notes)
+        assert f'"spacy{op}3.9.0"' in f.read_text()
+        assert any(f"spacy{op}3.8.16 -> spacy{op}3.9.0" in note for note in notes)
 
     def test_upgrade_same_version_still_succeeds(self, tmp_path, monkeypatch):
         # Regression test: the first implementation of this (and
@@ -199,22 +202,18 @@ class TestSpacyPin:
         # was wrongly reported as "pin not found". Confirmed live against
         # this project's own already-current pins before being fixed.
         f = tmp_path / "pyproject.toml"
-        f.write_text('dependencies = [\n    "spacy==3.8.16",\n]\n')
+        f.write_text('dependencies = [\n    "spacy>=3.8.16",\n]\n')
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
         notes = cv.spacy_upgrade("3.8.16")
-        assert '"spacy==3.8.16"' in f.read_text()
-        assert any("3.8.16 -> 3.8.16" in note for note in notes)
+        assert '"spacy>=3.8.16"' in f.read_text()
+        assert any("3.8.16 -> spacy>=3.8.16" in note for note in notes)
 
-    def test_upgrade_missing_pin_raises_without_writing(self, tmp_path, monkeypatch):
+    def test_upgrade_missing_requirement_raises_without_writing(self, tmp_path, monkeypatch):
         f = tmp_path / "pyproject.toml"
-        original = 'dependencies = [\n    "spacy==3.8.16",\n]\n'
+        original = "dependencies = []\n"
         f.write_text(original)
         monkeypatch.setattr(cv, "BIN_PYPROJECT", f)
-        # Corrupt the file between current()'s read and upgrade()'s own -
-        # simulated here by monkeypatching spacy_current directly, since
-        # upgrade() calls it again itself.
-        monkeypatch.setattr(cv, "spacy_current", lambda: "9.9.9")
-        with pytest.raises(RuntimeError, match="not found to replace"):
+        with pytest.raises(RuntimeError, match="not find"):
             cv.spacy_upgrade("3.10.0")
         assert f.read_text() == original
 

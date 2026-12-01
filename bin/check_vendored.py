@@ -67,6 +67,7 @@ USER_AGENT = "DEIS-check-vendored/1.0 (+https://github.com/reuteras/DEIS)"
 GITHUB_TOKEN: str | None = None
 
 BIN_PYPROJECT = REPO_ROOT / "bin" / "pyproject.toml"
+UV_LOCK = REPO_ROOT / "uv.lock"
 BIN_VENDORED = REPO_ROOT / "bin" / "VENDORED.md"
 UNPACK_DOCKERFILE = REPO_ROOT / "unpack" / "Dockerfile"
 UNPACK_INSTALL_SH = REPO_ROOT / "unpack" / "install.sh"
@@ -156,10 +157,23 @@ def github_latest_matching_release_tag(owner_repo: str, prefix: str) -> str | No
 # spaCy (bin/pyproject.toml, bin/VENDORED.md)
 
 
-def spacy_current() -> str:
-    match = re.search(r'"spacy==([\d.]+)"', BIN_PYPROJECT.read_text(encoding="utf-8"))
+def _spacy_requirement() -> tuple[str, str]:
+    """spaCy's requirement in bin/pyproject.toml as (operator, version): a
+    ">=" floor since ab2037e, or an exact "==" pin as before that.
+    """
+    match = re.search(r'"spacy(==|>=)([\d.]+)"', BIN_PYPROJECT.read_text(encoding="utf-8"))
     if not match:
-        raise RuntimeError("could not find a spacy== pin in bin/pyproject.toml")
+        raise RuntimeError("could not find a spacy== or spacy>= requirement in bin/pyproject.toml")
+    return match.group(1), match.group(2)
+
+
+def spacy_current() -> str:
+    """The version that actually ships: uv.lock's resolved spaCy, not the
+    pyproject floor (which stays put while re-locks pick up newer releases).
+    """
+    match = re.search(r'^name = "spacy"\nversion = "([^"]+)"$', UV_LOCK.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        raise RuntimeError("could not find spacy's resolved version in uv.lock")
     return match.group(1)
 
 
@@ -168,26 +182,26 @@ def spacy_latest() -> str:
 
 
 def spacy_upgrade(new_version: str) -> list[str]:
-    old = spacy_current()
-    old_pin = f'"spacy=={old}"'
+    op, old = _spacy_requirement()
+    old_req = f'"spacy{op}{old}"'
     text = BIN_PYPROJECT.read_text(encoding="utf-8")
     # Checked before replacing, not by comparing before/after text: a
     # same-version --force re-pin (old == new_version) would otherwise
     # leave the text byte-identical even on a real, successful
     # substitution, and be misread as "pin not found" - confirmed live,
     # this exact bug is why this comment (and the fix) exist.
-    if old_pin not in text:
-        raise RuntimeError("spacy== pin not found to replace in bin/pyproject.toml")
-    new_text = text.replace(old_pin, f'"spacy=={new_version}"', 1)
+    if old_req not in text:
+        raise RuntimeError(f"spacy{op} requirement not found to replace in bin/pyproject.toml")
+    new_text = text.replace(old_req, f'"spacy{op}{new_version}"', 1)
     BIN_PYPROJECT.write_text(new_text, encoding="utf-8")
     return [
-        f"bin/pyproject.toml: spacy=={old} -> {new_version}",
+        f"bin/pyproject.toml: spacy{op}{old} -> spacy{op}{new_version}",
         (
             "Check the two model wheels (en_core_web_sm/sv_core_news_sm) still have a release "
             "compatible with this spacy version before running 'just update' - see "
             "https://github.com/explosion/spacy-models/releases"
         ),
-        "Run 'just update' to refresh bin/uv.lock/bin/requirements.txt.",
+        "Run 'just update' to refresh uv.lock/bin/requirements.txt.",
         f"Update bin/VENDORED.md by hand: spaCy version {old} -> {new_version}, new 'Pinned on' date.",
     ]
 
@@ -293,7 +307,10 @@ def sevenzip_upgrade(new_version: str) -> list[str]:
     hashes = {}
     for arch in ("arm64", "x64"):
         archive = f"7z{raw_new}-linux-{arch}.tar.xz"
-        hashes[arch] = hashlib.sha256(_http_bytes(f"https://www.7-zip.org/a/{archive}")).hexdigest()
+        # Same host install.sh downloads from - 7-zip.org's download page links
+        # there; the old www.7-zip.org/a/ path has no files after 26.03.
+        url = f"https://github.com/ip7z/7zip/releases/download/{new_version}/{archive}"
+        hashes[arch] = hashlib.sha256(_http_bytes(url)).hexdigest()
 
     text = UNPACK_INSTALL_SH.read_text(encoding="utf-8")
     old_version_pin = f'VERSION="{raw_old}"'

@@ -407,7 +407,7 @@ def v2ray_upgrade(new_version: str) -> list[str]:
         raise RuntimeError("could not find the '- Version:' line in downloader/VENDORED.md")
     new_md, count = re.subn(
         r"^(- Pinned on: )\d{4}-\d{2}-\d{2}",
-        rf"\g<1>{datetime.date.today().isoformat()}",
+        rf"\g<1>{datetime.datetime.now(tz=datetime.UTC).date().isoformat()}",
         new_md,
         count=1,
         flags=re.MULTILINE,

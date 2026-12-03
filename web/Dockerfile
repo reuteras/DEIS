@@ -12,7 +12,6 @@ COPY requirements.txt /app
 RUN apt-get update && \
     apt-get upgrade -yq && \
     apt-get -y install --no-install-recommends \
-        curl \
         file \
         libmagic1 && \
     pip install --no-cache-dir -r /app/requirements.txt && \
@@ -30,6 +29,6 @@ EXPOSE 8081
 ENV UVICORN_LOG_LEVEL=info
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["/bin/sh", "-c", "curl -f http://127.0.0.1:8081/openapi.json || exit 1"]
+    CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/openapi.json', timeout=5)"]
 
 CMD ["./startup.sh"]

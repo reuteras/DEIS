@@ -1,9 +1,9 @@
 #checkov:skip=CKV_DOCKER_2
 #checkov:skip=CKV_DOCKER_3
 #checkov:skip=CKV_DOCKER_7
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
-
-LABEL maintainer="sn0b4ll"
+# Build stage: patched aria2 from source, and v2ray. Only the two binaries and
+# v2ray's geo files reach the runtime image.
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build
 
 WORKDIR /home
 
@@ -12,7 +12,7 @@ COPY --chmod=777 install-release.sh ./
 
 # hadolint ignore=DL3018
 RUN apk upgrade --no-cache && \
-    apk add --update --no-cache bash tor tzdata vim autoconf build-base git libgcc gmp libtool gnutls gnutls-dev nettle libssh2 libssh2-dev ca-certificates c-ares c-ares-dev libxml2 libxml2-dev sqlite-libs sqlite-dev automake cppunit cppunit-dev util-macros gettext gettext-dev zlib zlib-dev curl unzip && \
+    apk add --no-cache autoconf automake bash build-base c-ares-dev ca-certificates cppunit-dev curl gettext-dev git gnutls-dev libssh2-dev libtool libxml2-dev sqlite-dev unzip util-macros zlib-dev && \
     ./install-release.sh && \
     git clone https://github.com/aria2/aria2.git
 
@@ -24,14 +24,19 @@ RUN patch ./src/HttpSkipResponseCommand.cc < ../500retry.patch && \
     autoreconf -i && \
     ./configure && \
     make -j"$(nproc)" && \
-    make install && \
-    apk del autoconf build-base git libtool gnutls-dev libssh2-dev c-ares-dev libxml2-dev sqlite-dev automake cppunit-dev util-macros gettext-dev zlib-dev curl unzip
+    make install
 
-WORKDIR /home
+# Runtime: aria2c's shared libraries, plus tor and Python for the start script.
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+
+LABEL maintainer="sn0b4ll"
+
 # hadolint ignore=DL3018
-RUN rm -f ./500retry.patch ./slowretry.patch ./removeconnlimit.patch ./connclosed.patch ./install-release.sh && \
-    rm -rf ./aria2 && \
-    apk add --update --no-cache python3 py3-stem
+RUN apk upgrade --no-cache && \
+    apk add --no-cache c-ares ca-certificates gmp gnutls libgcc libintl libssh2 libstdc++ libxml2 nettle py3-stem python3 sqlite-libs tor tzdata zlib
+
+COPY --from=build /usr/local/bin/aria2c /usr/local/bin/v2ray /usr/local/bin/
+COPY --from=build /usr/local/lib/v2ray/ /usr/local/lib/v2ray/
 
 # Vendored rather than fetched at build time - see creatorrc/VENDORED.md.
 WORKDIR /home/creatorrc
@@ -45,4 +50,3 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
     CMD ["/bin/sh", "-c", "aria2c --version || exit 1"]
 
 CMD ["/run/run_aria2.sh"]
-

@@ -4,7 +4,7 @@
 # elasticsearch/, kibana/ and setup/ together in one grouped PR (see
 # .github/dependabot.yml), so the three always run the same version.
 # https://www.docker.elastic.co/
-FROM docker.elastic.co/kibana/kibana:9.5.7@sha256:e34ecf8da9b5d858cbdff21a9049b4f21ee99e1039933b20c4fbdf8b500eabf5
+FROM docker.elastic.co/kibana/kibana:9.6.0@sha256:3f5058edf5156bd99aa0c0fb0dac50a662f46e87b56fbbc64a98aa4b21a1e3d4
 
 # Add your kibana plugins setup here
 # Example: RUN kibana-plugin install <name|url>

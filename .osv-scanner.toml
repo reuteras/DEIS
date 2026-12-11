@@ -1,3 +1,37 @@
 [[IgnoredVulns]]
 id = "GHSA-5239-wwwm-4pmq"
 reason = "Not relevant for this project and no patch"
+
+# v2ray v5.57.2 (downloader image, newest upstream release) is built with
+# Go 1.27.4 / golang.org/x/net 0.63.0; fixed in Go 1.27.5 / x/net 0.64.0.
+# No rebuilt v2ray exists yet - drop these once v2ray-upgrade.yml lands one.
+
+[[IgnoredVulns]]
+id = "GO-2026-7037"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"
+
+[[IgnoredVulns]]
+id = "GO-2026-7038"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"
+
+[[IgnoredVulns]]
+id = "GO-2026-7039"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"
+
+[[IgnoredVulns]]
+id = "GO-2026-7049"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"
+
+[[IgnoredVulns]]
+id = "GO-2026-7051"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"
+
+[[IgnoredVulns]]
+id = "GO-2026-7052"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "In upstream v2ray v5.57.2 binary (Go 1.27.4 / x/net 0.63.0); awaiting a v2fly release built with Go 1.27.5"

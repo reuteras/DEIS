@@ -26,84 +26,26 @@ updates:
         patterns:
           - "*"
 
-  # Dependabot's docker ecosystem only looks at the Dockerfile in each
-  # listed directory, not recursively, so every directory with a
-  # Dockerfile is listed. Bumps each FROM line (tag and digest) directly:
-  # alpine/python/debian, and the Elastic Stack images (grouped below).
-  - package-ecosystem: "docker"
-    directory: "/controller"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      docker-deps:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/deis"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      docker-deps:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/downloader"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      docker-deps:
-        patterns:
-          - "*"
-
-  # The three docker.elastic.co images in one entry and one group, so a new
-  # Elastic Stack release arrives as a single PR that bumps elasticsearch,
-  # kibana and setup together (never a version mix).
+  # Every Dockerfile in one entry and one group, so all base-image bumps
+  # (alpine/python/debian, the Elastic Stack images, osv-scanner) arrive as
+  # a single PR. The docker ecosystem only looks at the Dockerfile in each
+  # listed directory, not recursively, so every directory with a Dockerfile
+  # is listed. Groups only combine updates within one entry, which is why
+  # this is one entry with `directories:` rather than one entry per
+  # directory. Elasticsearch, kibana and setup are bumped together in the
+  # same PR (never a version mix).
   - package-ecosystem: "docker"
     directories:
+      - "/controller"
+      - "/deis"
+      - "/downloader"
       - "/elasticsearch"
+      - "/ingest"
       - "/kibana"
       - "/setup"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      elastic-stack:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/ingest"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      docker-deps:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/unpack"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7
-    groups:
-      docker-deps:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/web"
+      - "/unpack"
+      - "/web"
+      - "/.github/osv-scanner"
     schedule:
       interval: "daily"
     cooldown:
@@ -114,7 +56,7 @@ updates:
           - "*"
 
   # docker-compose.yml's own pre-built `image:` lines (not built from a
-  # local Dockerfile, so the "docker" ecosystem entries above never see
+  # local Dockerfile, so the "docker" ecosystem entry above never sees
   # them) - today that's the notebook service (pinned by digest) and
   # gotenberg (no tag at all, defaults to "latest" - nothing for
   # Dependabot to version-bump until that's pinned to something real).
@@ -128,10 +70,3 @@ updates:
       docker-compose-deps:
         patterns:
           - "*"
-
-  - package-ecosystem: "docker"
-    directory: "/.github/osv-scanner"
-    schedule:
-      interval: "daily"
-    cooldown:
-      default-days: 7

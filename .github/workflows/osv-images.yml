@@ -8,7 +8,7 @@
 # image lags distro security updates (add an apt/apk upgrade step), or a
 # package installed in the Dockerfile is old. Unfixed ones are only logged.
 #
-# The osv-scanner image is pinned in .github/osv-scanner/Dockerfile so that
+# The osv-scanner image is pinned in ci/osv-scanner/Dockerfile so that
 # Dependabot keeps its tag and digest up to date.
 
 name: osv-images
@@ -23,7 +23,7 @@ name: osv-images
     paths:
       - "**/Dockerfile"
       - ".github/workflows/osv-images.yml"
-      - ".github/osv-scanner/Dockerfile"
+      - "ci/osv-scanner/Dockerfile"
   workflow_dispatch:
 
 permissions: {}
@@ -70,7 +70,7 @@ jobs:
           DOCKERFILE: ${{ matrix.dockerfile }}
         run: |
           set -euo pipefail
-          scanner=$(sed -n 's/^FROM //p' .github/osv-scanner/Dockerfile)
+          scanner=$(sed -n 's/^FROM //p' ci/osv-scanner/Dockerfile)
           rc=0
           # .osv-scanner.toml holds time-boxed ignores (ignoreUntil) for
           # vulnerabilities in upstream binaries that have no rebuilt release yet.

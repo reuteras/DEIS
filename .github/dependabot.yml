@@ -45,7 +45,7 @@ updates:
       - "/setup"
       - "/unpack"
       - "/web"
-      - "/.github/osv-scanner"
+      - "/ci/osv-scanner"
     schedule:
       interval: "daily"
     cooldown:

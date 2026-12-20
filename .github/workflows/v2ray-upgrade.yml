@@ -9,10 +9,11 @@
 #
 # Token: PRs opened with the default github.token don't trigger other
 # workflows, so the required "Checks passed" check would never run on them.
-# Set the AUTOMATION_PR_TOKEN secret (a fine-grained PAT for this repo with
-# Contents and Pull requests read/write) to get full CI. Without it, the
-# fallback github.token also needs "Allow GitHub Actions to create and
-# approve pull requests" enabled in Settings > Actions > General.
+# Set the AUTOMATION_PR_TOKEN secret in the `automation` environment (a
+# fine-grained PAT for this repo with Contents and Pull requests read/write)
+# to get full CI. Without it, the fallback github.token also needs "Allow
+# GitHub Actions to create and approve pull requests" enabled in Settings >
+# Actions > General.
 name: v2ray-core upgrade
 
 "on":
@@ -31,6 +32,8 @@ jobs:
     name: Upgrade v2ray-core
     runs-on: ubuntu-latest
     if: github.repository_owner == 'reuteras'
+    # AUTOMATION_PR_TOKEN lives in the `automation` environment, which only main may use.
+    environment: automation
     permissions:
       contents: write # pushing the automation branch (github.token fallback)
       pull-requests: write # opening/updating the PR (github.token fallback)

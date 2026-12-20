@@ -1,5 +1,9 @@
 # DEIS
 
+<p align="center">
+  <img src="docs/images/logo.svg" alt="DEIS: Download, Extract, Ingest, Search" width="520">
+</p>
+
 ## Background
 
 Project to create an automated pipeline with [Docker][doc] and [docker compose][dco] to investigate data from ransomware leaks.

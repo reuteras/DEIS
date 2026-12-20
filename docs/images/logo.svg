@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" width="520" height="128" role="img" aria-label="DEIS: Download, Extract, Ingest, Search">
+  <title>DEIS</title>
+  <style>
+    .row { fill: #9aa4b2; }
+    .word { fill: #1f2328; }
+    .tag { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .row { fill: #6b7686; }
+      .word { fill: #f0f6fc; }
+      .tag { fill: #9198a1; }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  </style>
+  <defs>
+    <clipPath id="lens"><circle cx="54" cy="54" r="27"/></clipPath>
+  </defs>
+  <line x1="80" y1="80" x2="110" y2="110" stroke="#0f766e" stroke-width="15" stroke-linecap="round"/>
+  <g clip-path="url(#lens)">
+    <rect class="row" x="34" y="36" width="40" height="6" rx="3"/>
+    <rect class="row" x="34" y="46" width="32" height="6" rx="3"/>
+    <rect x="34" y="56" width="40" height="6" rx="3" fill="#f59e0b"/>
+    <rect class="row" x="34" y="66" width="26" height="6" rx="3"/>
+  </g>
+  <circle cx="54" cy="54" r="34" fill="none" stroke="#14b8a6" stroke-width="10"
+          stroke-dasharray="0 3.5 46.4 3.5"/>
+  <text class="word" x="144" y="78" font-size="64" font-weight="800" letter-spacing="4">DEIS</text>
+  <text class="tag" x="147" y="106" font-size="17" font-weight="500" letter-spacing="0.5"><tspan fill="#14b8a6" font-weight="700">D</tspan>ownload · <tspan fill="#14b8a6" font-weight="700">E</tspan>xtract · <tspan fill="#14b8a6" font-weight="700">I</tspan>ngest · <tspan fill="#14b8a6" font-weight="700">S</tspan>earch</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DEIS logo">
+  <title>DEIS</title>
+  <style>
+    .row { fill: #9aa4b2; }
+    @media (prefers-color-scheme: dark) { .row { fill: #6b7686; } }
+  </style>
+  <defs>
+    <clipPath id="lens"><circle cx="54" cy="54" r="27"/></clipPath>
+  </defs>
+  <!-- handle -->
+  <line x1="80" y1="80" x2="110" y2="110" stroke="#0f766e" stroke-width="15" stroke-linecap="round"/>
+  <!-- records seen through the lens; the amber one is the hit -->
+  <g clip-path="url(#lens)">
+    <rect class="row" x="34" y="36" width="40" height="6" rx="3"/>
+    <rect class="row" x="34" y="46" width="32" height="6" rx="3"/>
+    <rect x="34" y="56" width="40" height="6" rx="3" fill="#f59e0b"/>
+    <rect class="row" x="34" y="66" width="26" height="6" rx="3"/>
+  </g>
+  <!-- lens ring in four segments: Download, Extract, Ingest, Search -->
+  <circle cx="54" cy="54" r="34" fill="none" stroke="#14b8a6" stroke-width="10"
+          stroke-dasharray="0 3.5 46.4 3.5"/>
+</svg>

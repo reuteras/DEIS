@@ -11,6 +11,25 @@
 # exit, so the container stops as it did before.
 set -eu
 
+# The jobs used to run as root, so on a Linux host an upgraded checkout can
+# still hold root-owned state they can no longer write - which would surface
+# as a stalled pipeline, not as a permission problem. Hand over what root owns
+# in the small state and download directories, and nothing else: files with
+# any other owner are left alone, as are /files and /extracted, which can be
+# huge. -h (and find not following links) keeps a symlink among the downloads
+# from redirecting the chown somewhere else.
+for dir in /status /logs /urls /downloader/data; do
+    [ -d "${dir}" ] || continue
+    changed="$(find "${dir}" -xdev -user root -exec chown -h "${OWNER_UID}:${OWNER_GID}" {} \; -print | wc -l)" || true
+    if [ "${changed}" -gt 0 ]; then
+        echo "Changed owner of ${changed} root-owned path(s) in ${dir} to ${OWNER_UID}:${OWNER_GID}."
+    fi
+    left="$(find "${dir}" -xdev -user root | wc -l)"
+    if [ "${left}" -gt 0 ]; then
+        echo "WARNING: ${left} path(s) in ${dir} are still owned by root; the jobs may not be able to write them." >&2
+    fi
+done
+
 /usr/sbin/crond -f -l 2 -L /dev/stdout &
 crond_pid=$!
 

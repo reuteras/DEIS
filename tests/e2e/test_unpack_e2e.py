@@ -20,7 +20,7 @@ E2E_DIR = os.environ.get("DEIS_E2E_DIR")
 pytestmark = pytest.mark.skipif(not E2E_DIR, reason="needs DEIS_E2E_DIR from tests/e2e/run.sh (Docker)")
 
 NESTED_MARKER = "DEIS-E2E-NESTED-MARKER"
-PASSWORD_MARKER = "DEIS-E2E-PASSWORD-MARKER"
+PROTECTED_MARKER = "DEIS-E2E-PROTECTED-MARKER"
 
 # Which status file each fixture that is NOT extracted must be listed in.
 EXPECTED_STATUS = {
@@ -109,7 +109,7 @@ def test_nested_archive_is_extracted_all_the_way_down(run_dir: Path, manifest: d
 
 def test_known_password_is_used(run_dir: Path) -> None:
     notes = _find(run_dir / "extracted" / "files", "protected-note.txt")
-    assert [note.read_text().strip() for note in notes] == [PASSWORD_MARKER]
+    assert [note.read_text().strip() for note in notes] == [PROTECTED_MARKER]
 
 
 def test_zip_slip_writes_nothing_outside_its_destination(run_dir: Path, log: str) -> None:

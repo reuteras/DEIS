@@ -30,7 +30,7 @@ import zipfile
 from pathlib import Path
 
 NESTED_MARKER = "DEIS-E2E-NESTED-MARKER"
-PASSWORD_MARKER = "DEIS-E2E-PASSWORD-MARKER"
+PROTECTED_MARKER = "DEIS-E2E-PROTECTED-MARKER"
 # Far over unpack's default max_compression_ratio (200x): zeros deflate to
 # roughly 1/1000 of their size.
 BOMB_BYTES = 32 * 1024 * 1024
@@ -104,7 +104,7 @@ def main(argv: list[str]) -> int:
         "zip-slip.zip": zip_slip(),
         "bomb.zip": bomb(),
         "corrupt.zip": corrupt(),
-        "known-password.zip": encrypted(seven_zip, known_password, PASSWORD_MARKER),
+        "known-password.zip": encrypted(seven_zip, known_password, PROTECTED_MARKER),
         # Never written anywhere, so unpack cannot know it.
         "unknown-password.zip": encrypted(seven_zip, secrets.token_hex(16), "never readable"),
     }

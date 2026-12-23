@@ -120,7 +120,9 @@ every password below has been tried are listed in `status/still_encrypted.txt`.
 - OCR for image files (`deis.cfg`'s `ocr`/`ocr_languages`, on by default with `eng`; also
   installed: `swe`) - a scanned passport or invoice saved as a plain image otherwise has
   no searchable text at all. Writes a `<name>.ocr.txt` file next to the image, indexed as its
-  own separate document.
+  own separate document. Scanned PDFs get the same treatment (`ocr_pdf`, on by default, first
+  `ocr_pdf_max_pages` pages, default 100), but only when the PDF has no text of its own:
+  scanned pages in a PDF that also contains real text are not OCR'd.
 - MS Access table export (`deis.cfg`'s `access_export`, on by default) - Tika has no Access
   parser, so a `.mdb`/`.wdb` database otherwise indexes with no searchable text at all despite
   holding real structured data. Every table is exported to a `<name>.<table>.csv` sidecar via

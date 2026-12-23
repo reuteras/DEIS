@@ -86,9 +86,9 @@ def corrupt() -> bytes:
     return whole[: len(whole) // 2]
 
 
-def image_only_pdf(png: bytes) -> bytes:
-    """A one-page PDF that is nothing but the PNG, like a scanner produces: no
-    text for any parser to find. PDF's FlateDecode understands PNG's row
+def scanned_pdf(png: bytes, caption: str = "") -> bytes:
+    """A two-page PDF with nothing but the PNG on each page, like a scanner
+    produces: no text for any parser to find, unless there is a caption. PDF's FlateDecode understands PNG's row
     filters (Predictor 15), so the pixel data is embedded as it is."""
     width = height = 0
     pixels = b""
@@ -105,17 +105,24 @@ def image_only_pdf(png: bytes) -> bytes:
         offset += length + 12
 
     drawing = f"q {width} 0 0 {height} 0 0 cm /Im0 Do Q".encode()
+    if caption:
+        drawing += f" BT /F1 12 Tf 5 5 Td ({caption}) Tj ET".encode()
+    page = (
+        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents 4 0 R "
+        f"/Resources << /XObject << /Im0 5 0 R >> "
+        f"/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>"
+    ).encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents 4 0 R "
-        f"/Resources << /XObject << /Im0 5 0 R >> >> >>".encode(),
+        b"<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>",
+        page,
         f"<< /Length {len(drawing)} >>\nstream\n".encode() + drawing + b"\nendstream",
         f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceGray "
         f"/BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 "
         f"/BitsPerComponent 8 /Columns {width} >> /Length {len(pixels)} >>\nstream\n".encode()
         + pixels
         + b"\nendstream",
+        page,
     ]
     pdf = b"%PDF-1.4\n"
     offsets = []
@@ -162,7 +169,8 @@ def main(argv: list[str]) -> int:
         # Never written anywhere, so unpack cannot know it.
         "unknown-password.zip": encrypted(seven_zip, secrets.token_hex(16), "never readable"),
         "scanned.png": scanned,
-        "scanned.pdf": image_only_pdf(scanned),
+        "scanned.pdf": scanned_pdf(scanned),
+        "captioned.pdf": scanned_pdf(scanned, caption="real text"),
     }
 
     files = outdir / "files"

@@ -95,11 +95,16 @@ def test_unextracted_archive_is_indexed_with_the_reason(
     assert documents[manifest[fixture_name]]["extraction_status"] == status
 
 
-def test_text_in_an_image_is_searchable(documents: dict[str, dict]) -> None:
-    assert "harbour office" in _content(_by_name(documents, "scanned.png.ocr.txt"))
+@pytest.mark.parametrize("name", ["scanned.png.ocr.txt", "scanned.pdf.ocr.txt"])
+def test_scanned_text_is_searchable(name: str, documents: dict[str, dict]) -> None:
+    assert "harbour office" in _content(_by_name(documents, name))
 
 
-def test_image_only_pdf_is_indexed_without_text(documents: dict[str, dict], manifest: dict[str, str]) -> None:
+def test_scanned_pdf_itself_is_indexed_without_text(documents: dict[str, dict], manifest: dict[str, str]) -> None:
     pdf = documents[manifest["scanned.pdf"]]
     assert pdf["attachment"]["content_type"] == "application/pdf"
     assert _content(pdf).strip() == ""
+
+
+def test_pdf_with_text_keeps_its_own_text(documents: dict[str, dict], manifest: dict[str, str]) -> None:
+    assert "real text" in _content(documents[manifest["captioned.pdf"]])

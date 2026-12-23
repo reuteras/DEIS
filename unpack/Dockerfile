@@ -17,6 +17,7 @@ RUN apt-get update && \
         ca-certificates \
         file \
         mdbtools \
+        poppler-utils \
         pst-utils \
         python3 \
         python3-venv \

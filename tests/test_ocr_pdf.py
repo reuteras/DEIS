@@ -44,6 +44,10 @@ TOOLS = {
     "tesseract": 'read -r page; [ "${page}" = "page ${SLOW_PAGE}" ] && exec sleep 30; echo "${page}"',
 }
 
+# maybe_ocr_pdf counts whole seconds, so a limit can expire up to a second
+# early. Three leaves at least two for the pages that are meant to finish.
+SHORT_TIMEOUT = 3
+
 
 @pytest.fixture
 def ocr(tmp_path):
@@ -89,13 +93,13 @@ def test_every_page_is_read(ocr):
 @pytest.mark.parametrize("slow_page", [2, 3])
 def test_timeout_keeps_earlier_pages_and_is_logged(ocr, slow_page):
     """Page 3 is the last one: nothing comes after it to notice the timeout."""
-    log, text = ocr(slow_page=slow_page, timeout=1)
+    log, text = ocr(slow_page=slow_page, timeout=SHORT_TIMEOUT)
     assert text == "".join(f"page {page}\n" for page in range(1, slow_page))
     assert f"OCR timed out on page {slow_page} of 3" in log
 
 
 def test_timeout_on_the_first_page_leaves_no_sidecar(ocr):
-    log, text = ocr(slow_page=1, timeout=1)
+    log, text = ocr(slow_page=1, timeout=SHORT_TIMEOUT)
     assert text is None
     assert "OCR timed out on page 1 of 3" in log
 

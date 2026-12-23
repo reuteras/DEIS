@@ -14,9 +14,9 @@ from rich.control import Control
 max_length = 25
 
 
-def check_output_contains(command, keyword):
+def check_output_contains(command: list[str], keyword: str) -> bool:
     try:
-        result = subprocess.check_output(command, shell=True).decode("utf-8")
+        result = subprocess.check_output(command).decode("utf-8")  # noqa: S603 - fixed argv, never user input
         return keyword in result
     except subprocess.CalledProcessError:
         return False
@@ -53,16 +53,17 @@ try:
         print("")
 
         # Checking Setup
-        if check_output_contains("docker volume ls", "deis_elasticsearch"):
+        if check_output_contains(["docker", "volume", "ls"], "deis_elasticsearch"):
             print_status("Setup", "DONE")
         else:
             print_status("Setup", "RUN SETUP")
             sys.exit()
 
         # Adding URLS to download
-        if check_output_contains("docker ps -a", "deis-downloader") and not os.path.exists("status/added_urls"):
+        downloader_present = check_output_contains(["docker", "ps", "-a"], "deis-downloader")
+        if downloader_present and not os.path.exists("status/added_urls"):
             print_status("Adding URLS to download", "RUNNING")
-        elif not check_output_contains("docker ps -a", "deis-downloader") and not os.path.exists("status/added_urls"):
+        elif not downloader_present and not os.path.exists("status/added_urls"):
             print_status("Adding URLS to download", "NO DOWNLOAD CONTAINER")
         else:
             print_status("Adding URLS to download", "DONE")

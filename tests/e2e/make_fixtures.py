@@ -85,7 +85,7 @@ def encrypted(seven_zip: str, password: str, marker: str) -> bytes:
         source = Path(work) / "protected-note.txt"
         source.write_text(f"{marker}\n")
         target = Path(work) / "out.zip"
-        subprocess.run(
+        subprocess.run(  # noqa: S603 - argv list, no shell
             [seven_zip, "a", "-tzip", "-mem=AES256", f"-p{password}", str(target), str(source)],
             check=True,
             stdout=subprocess.DEVNULL,

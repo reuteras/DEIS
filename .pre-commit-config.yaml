@@ -1,5 +1,19 @@
 ---
 repos:
+  # Local hooks, so ruff runs at the version uv.lock pins - the same one CI
+  # and `just test` use - rather than a second pin here that can drift.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check --force-exclude
+        language: system
+        types_or: [python, pyi]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

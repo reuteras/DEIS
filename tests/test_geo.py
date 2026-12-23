@@ -20,6 +20,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("deis_geo", REPO_ROOT / "bin" / "geo.py")
+assert spec is not None and spec.loader is not None
 geo = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = geo
 spec.loader.exec_module(geo)

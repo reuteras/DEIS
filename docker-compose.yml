@@ -110,6 +110,7 @@ services:
     networks:
       - web
       - elk
+      - render
     ports:
       - 127.0.0.1:8081:8081
 
@@ -139,7 +140,6 @@ services:
       - elasticsearch:/usr/share/elasticsearch/data
     ports:
       - 127.0.0.1:9200:9200
-      - 127.0.0.1:9300:9300
     environment:
       node.name: elasticsearch
       ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms2g -Xmx16g}
@@ -193,11 +193,22 @@ services:
 
 
   gotenberg:
-    image: gotenberg/gotenberg
-    ports:
-      - 127.0.0.1:3000:3000
+    # Pinned per this repo's supply-chain policy, like the notebook above.
+    # Gotenberg renders leaked documents (LibreOffice) and leaked HTML
+    # (Chromium), and those routinely reference remote images and tracking
+    # pixels: fetching one would announce the investigator's real address to
+    # whoever planted it, outside TOR. So it only sits on the internal
+    # `render` network (no route out, reachable only by `web`), publishes no
+    # port, and Chromium additionally runs without JavaScript and refuses
+    # any public address. LibreOffice has no equivalent switch, which is why
+    # the network isolation is the part that actually matters.
+    image: gotenberg/gotenberg:9.14.0@sha256:8edd96f0388e01c5f6b1ea84fe53d5f98abcd68a444030260004551f84433cf9
+    command:
+      - gotenberg
+      - --chromium-disable-javascript=true
+      - --chromium-deny-public-ips=true
     networks:
-      - web
+      - render
     restart: unless-stopped
 
 
@@ -208,6 +219,10 @@ networks:
     driver: bridge
   web:
     driver: bridge
+  # No route to the outside world: see the gotenberg service.
+  render:
+    driver: bridge
+    internal: true
 
 volumes:
   elasticsearch:

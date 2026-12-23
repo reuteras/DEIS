@@ -18,7 +18,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -616,7 +616,7 @@ def parse_csv_rows(content: bytes, max_rows: int) -> tuple[list[dict], dict]:
         except csv.Error:
             dialect = csv.excel
 
-        rows = []
+        rows: list[dict] = []
         columns = None
         truncated = False
         for raw_row in csv.reader(text.splitlines(), dialect):
@@ -917,6 +917,7 @@ def prepare_file(fname: Path):
             return {"status": FAILED, "sha256": None, "error": f"ERROR: Could not get sha256 for file: {fname}"}
 
         suffix = fname.suffix.lower()
+        rows_parser: Callable[[bytes, int], tuple[list[dict], dict]] | None
         if suffix == ".csv":
             rows_enabled, rows_max, rows_parser = csv_rows_enabled, csv_max_rows, parse_csv_rows
         elif suffix == ".xlsx":
@@ -949,7 +950,7 @@ def prepare_file(fname: Path):
             parsed_email = parse_email(content)
 
         rows, row_meta = (None, None)
-        if needs_rows:
+        if needs_rows and rows_parser is not None:
             rows, row_meta = rows_parser(content, rows_max) if message == "ok" else ([], {"error": message})
     except Exception as error:  # noqa: BLE001 - one bad file must not stop the batch
         return {"status": FAILED, "sha256": None, "error": f"ERROR: Failed to prepare {fname}: {error!r}"}
@@ -1546,9 +1547,9 @@ def process_files(directory: Path):
     """
     results = []
     row_results = []
-    batch = []
+    batch: list[dict] = []
     batch_bytes = 0
-    rows_batch = []
+    rows_batch: list[dict] = []
     rows_batch_count = 0
     seen_this_run = set()
     pending_duplicates = []

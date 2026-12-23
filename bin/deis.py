@@ -1220,7 +1220,7 @@ def cmd_watchlist(args) -> int:
                 for sha256, (filename, sources) in matched.items():
                     writer.writerow([term, kind, filename, sha256, "; ".join(sorted(sources)), f"{VIEW_URL}/{sha256}"])
             if args.tag and matched:
-                actions = []
+                actions: list[dict] = []
                 for sha256 in matched:
                     actions.append({"update": {"_index": INDEX, "_id": sha256}})
                     actions.append(
@@ -1322,7 +1322,7 @@ def build_html_report() -> str:
         ("unique sha256", count_files(REPO_ROOT / "extracted" / "sha256", exclude=set())),
         ("documents in Elasticsearch", _count() if _count() is not None else "could not be read"),
     ]
-    problems = []
+    problems: list[tuple[str, int | None]] = []
     for label, filename in (
         ("still encrypted", "still_encrypted.txt"),
         ("still corrupt", "still_corrupt.txt"),
@@ -1983,7 +1983,7 @@ def cmd_geo_scan(args) -> int:
     no evidence yet that this corpus's PNGs do - left as a known gap
     rather than guessed at.
     """
-    query = {"term": {"attachment.content_type.keyword": "image/jpeg"}}
+    query: dict = {"term": {"attachment.content_type.keyword": "image/jpeg"}}
     if not args.rescan:
         # exif.has_exif is written on every examined image (item 51), so
         # its absence - not location's, which most images never get - is

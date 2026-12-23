@@ -58,8 +58,7 @@ updates:
   # docker-compose.yml's own pre-built `image:` lines (not built from a
   # local Dockerfile, so the "docker" ecosystem entry above never sees
   # them) - today that's the notebook service (pinned by digest) and
-  # gotenberg (no tag at all, defaults to "latest" - nothing for
-  # Dependabot to version-bump until that's pinned to something real).
+  # gotenberg (pinned by tag and digest).
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:

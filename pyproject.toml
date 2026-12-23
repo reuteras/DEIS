@@ -8,6 +8,15 @@ line-length = 120
 # to reformat.
 extend-exclude = ["downloader/creatorrc"]
 
+[tool.mypy]
+files = ["bin", "ingest", "web", "unpack", "setup", "deis", "tests"]
+exclude = ["^downloader/creatorrc/"]
+# Each component directory is its own flat set of scripts (they run in
+# separate containers), not one importable package.
+explicit_package_bases = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
@@ -15,5 +24,6 @@ testpaths = ["tests"]
 dev = [
     "pip>=26.2.1",
     "pytest>=8.3.4",
+    "mypy==2.4.1",
     "ruff>=0.16.5",
 ]

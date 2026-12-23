@@ -412,7 +412,7 @@ def detect_all(text: str) -> dict:
     """Runs every detector and returns a dict ready to be merged into a
     document's "pii" field - see bin/deis.py's cmd_pii_scan.
     """
-    result = {
+    result: dict[str, list[str] | bool] = {
         "personnummer": find_personnummer(text),
         "emails": find_emails(text),
         "phone_numbers": find_phone_numbers(text),

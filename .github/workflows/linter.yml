@@ -41,8 +41,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # pre-commit can't install node hooks with the npm shipped in
           # super-linter v9 (EALLOWGIT). Markdown is still checked by
-          # super-linter's own MARKDOWN linter.
-          SKIP: markdownlint
+          # super-linter's own MARKDOWN linter. The local ruff hooks need
+          # uv, which super-linter doesn't ship; tests.yml runs ruff instead.
+          SKIP: markdownlint,ruff-check,ruff-format
           DEFAULT_BRANCH: main
           VALIDATE_ALL_CODEBASE: true
           VALIDATE_BIOME_LINT: false

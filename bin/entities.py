@@ -107,14 +107,14 @@ def detect_entities(text: str, language: str) -> dict:
     with a model but with no entities found would return, rather than a
     different sentinel a caller would have to special-case.
     """
-    result = {"persons": [], "organizations": [], "locations": []}
+    result: dict[str, list[str] | bool] = {"persons": [], "organizations": [], "locations": []}
     nlp = _NLP_BY_LANGUAGE.get(language)
     if nlp is None or not text:
         result["has_entities"] = False
         return result
 
     buckets = _LABEL_BUCKETS[language]
-    found = {"persons": set(), "organizations": set(), "locations": set()}
+    found: dict[str, set[str]] = {"persons": set(), "organizations": set(), "locations": set()}
     chunks = [text] if len(text) <= nlp.max_length else _chunk_text(text, nlp.max_length)
     for doc in nlp.pipe(chunks):
         for ent in doc.ents:

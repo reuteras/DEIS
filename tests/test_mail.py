@@ -3,16 +3,20 @@ extraction, including the hostile-filename handling."""
 
 import importlib.util
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("deis_mail", REPO_ROOT / "unpack" / "mail.py")
+assert spec is not None and spec.loader is not None
 mail = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = mail
 spec.loader.exec_module(mail)
 
 
-def _message(subject: str, attachments: list[tuple[str | None, bytes]] = (), forwarded: bytes | None = None) -> bytes:
+def _message(
+    subject: str, attachments: Sequence[tuple[str | None, bytes]] = (), forwarded: bytes | None = None
+) -> bytes:
     parts = [b"--B\nContent-Type: text/plain\n\nbody of " + subject.encode() + b"\n"]
     for name, payload in attachments:
         header = b"Content-Type: application/octet-stream\n"

@@ -14,6 +14,12 @@ IMAGE="deis-unpack-e2e"
 mkdir -p "${WORKDIR}"/{files,extracted,status,logs,passwords}
 cp "${REPO_ROOT}/deis.cfg.default" "${WORKDIR}/deis.cfg"
 
+# A throwaway password, fresh per run: written to the password list unpack
+# reads (the container's /passwords), and handed to the fixture generator,
+# which encrypts known-password.zip with it.
+KNOWN_PASSWORD="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+printf '# unpack e2e test\n%s\n' "${KNOWN_PASSWORD}" > "${WORKDIR}/passwords/e2e.txt"
+
 docker build --quiet --tag "${IMAGE}" "${REPO_ROOT}/unpack" > /dev/null
 
 # Built inside the image so the password-protected archives come from the
@@ -21,6 +27,7 @@ docker build --quiet --tag "${IMAGE}" "${REPO_ROOT}/unpack" > /dev/null
 docker run --rm --user "$(id -u):$(id -g)" \
     --volume "${REPO_ROOT}/tests/e2e:/e2e:ro" \
     --volume "${WORKDIR}:/out" \
+    --env E2E_KNOWN_PASSWORD="${KNOWN_PASSWORD}" \
     --entrypoint python3 "${IMAGE}" -I /e2e/make_fixtures.py /out /7zz
 
 # The container runs as uid 1000, which need not be the caller's uid.

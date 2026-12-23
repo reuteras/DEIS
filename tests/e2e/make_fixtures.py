@@ -9,11 +9,14 @@ read encrypted zips but not write them) - run inside the unpack image, where
 Writes into OUTDIR:
 
     files/        one fixture per case, the unpack container's /files
-    passwords/    e2e.txt, the password list (the container's /passwords)
     manifest.json fixture name -> sha256 (unpack moves the originals away,
     and the still_*.txt status files record sha256s)
 
-Usage: python3 make_fixtures.py OUTDIR [PATH_TO_7ZZ]
+The password that opens known-password.zip comes from E2E_KNOWN_PASSWORD:
+run.sh generates it per run and writes it into the password list unpack
+reads, so this script never stores it anywhere itself.
+
+Usage: E2E_KNOWN_PASSWORD=... python3 make_fixtures.py OUTDIR [PATH_TO_7ZZ]
 """
 
 import hashlib
@@ -96,8 +99,10 @@ def main(argv: list[str]) -> int:
         return 2
     outdir = Path(argv[1])
     seven_zip = argv[2] if len(argv) == 3 else (shutil.which("7zz") or "/7zz")
-    # Throwaway test value, made fresh per run rather than kept as a literal.
-    known_password = secrets.token_hex(16)
+    known_password = os.environ.get("E2E_KNOWN_PASSWORD", "")
+    if not known_password:
+        print("E2E_KNOWN_PASSWORD must be set (run.sh does this)", file=sys.stderr)
+        return 2
 
     fixtures = {
         "nested.zip": nested(),
@@ -111,9 +116,6 @@ def main(argv: list[str]) -> int:
 
     files = outdir / "files"
     files.mkdir(parents=True, exist_ok=True)
-    passwords = outdir / "passwords"
-    passwords.mkdir(exist_ok=True)
-    (passwords / "e2e.txt").write_text(f"# unpack e2e test\n{known_password}\n")
 
     manifest = {}
     for name, data in fixtures.items():

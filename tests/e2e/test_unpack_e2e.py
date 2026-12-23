@@ -129,3 +129,18 @@ def test_unknown_password_content_stays_unreadable(run_dir: Path) -> None:
 
 def test_nothing_hit_the_depth_limit(log: str) -> None:
     assert "[DEPTH-LIMIT]" not in log
+
+
+def test_image_with_text_gets_an_ocr_sidecar(run_dir: Path) -> None:
+    sidecars = _find(run_dir / "extracted" / "files", "scanned.png.ocr.txt")
+    assert len(sidecars) == 1
+    text = sidecars[0].read_text()
+    assert "Scanned invoice" in text
+    assert "harbour office" in text
+
+
+def test_image_only_pdf_is_kept_but_not_ocred(run_dir: Path) -> None:
+    """maybe_ocr covers image files only, a known limitation documented in
+    unpack/start.sh. If PDFs get OCR one day, this is the test to turn around."""
+    assert len(_find(run_dir / "extracted" / "files", "scanned.pdf")) == 1
+    assert _find(run_dir / "extracted" / "files", "scanned.pdf.ocr.txt") == []

@@ -26,8 +26,8 @@ pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="bash not a
 
 def run_lib(snippet: str, env: dict[str, str] | None = None) -> str:
     """Runs a snippet with deis/lib.sh sourced, returning its stdout."""
-    result = subprocess.run(
-        ["bash", "-c", f'source "{LIB}"\n{snippet}'],
+    result = subprocess.run(  # noqa: S603 - argv list, no shell
+        ["bash", "-c", f'source "{LIB}"\n{snippet}'],  # noqa: S607 - tool from PATH on purpose
         capture_output=True,
         text=True,
         check=True,
@@ -157,11 +157,11 @@ class TestUrlBtRefused:
 
 class TestTorcheckScript:
     def test_is_syntactically_valid(self):
-        subprocess.run(["bash", "-n", str(TORCHECK)], check=True)
+        subprocess.run(["bash", "-n", str(TORCHECK)], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck not available")
     def test_shellcheck_clean(self):
-        subprocess.run(["shellcheck", str(TORCHECK), str(LIB)], check=True)
+        subprocess.run(["shellcheck", str(TORCHECK), str(LIB)], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     def test_probe_is_written_outside_the_swept_download_tree(self):
         """done.sh sweeps /downloader/data into /files, where anything it
@@ -208,11 +208,11 @@ class TestTorcheckScript:
 
 class TestDoneScript:
     def test_is_syntactically_valid(self):
-        subprocess.run(["bash", "-n", str(REPO_ROOT / "deis" / "done.sh")], check=True)
+        subprocess.run(["bash", "-n", str(REPO_ROOT / "deis" / "done.sh")], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck not available")
     def test_shellcheck_clean(self):
-        subprocess.run(["shellcheck", str(REPO_ROOT / "deis" / "done.sh")], check=True)
+        subprocess.run(["shellcheck", str(REPO_ROOT / "deis" / "done.sh")], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     def test_aria2_and_torrent_sidecar_files_are_not_swept(self):
         """A *.aria2 control file only exists for a download aria2 has not
@@ -228,11 +228,11 @@ class TestDoneScript:
 
 class TestDownloadScript:
     def test_is_syntactically_valid(self):
-        subprocess.run(["bash", "-n", str(REPO_ROOT / "deis" / "download.sh")], check=True)
+        subprocess.run(["bash", "-n", str(REPO_ROOT / "deis" / "download.sh")], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck not available")
     def test_shellcheck_clean(self):
-        subprocess.run(["shellcheck", str(REPO_ROOT / "deis" / "download.sh")], check=True)
+        subprocess.run(["shellcheck", str(REPO_ROOT / "deis" / "download.sh")], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     def test_tracks_followed_bittorrent_content_downloads(self):
         """A .torrent-by-URL download "completing" only means the small

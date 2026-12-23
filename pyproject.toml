@@ -7,6 +7,16 @@ line-length = 120
 # Vendored third-party scripts (see docs/IMPROVEMENTS.md item 10) - not ours
 # to reformat.
 extend-exclude = ["downloader/creatorrc"]
+target-version = "py311"
+
+[tool.ruff.lint]
+# On top of ruff's defaults (which already cover B, UP, SIM, RUF and more):
+# the rest of dev-docs' baseline. Silence an S finding per line, with the
+# rule code and the reason, never per file.
+extend-select = ["E", "W", "I", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
 
 [tool.mypy]
 files = ["bin", "ingest", "web", "unpack", "setup", "deis", "tests"]

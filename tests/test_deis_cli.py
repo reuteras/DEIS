@@ -570,20 +570,20 @@ class TestCompletionScripts:
     def test_bash_script_is_syntactically_valid(self, deis_module, tmp_path):
         script_path = tmp_path / "completion.bash"
         script_path.write_text(deis_module._bash_completion_script())
-        subprocess.run(["bash", "-n", str(script_path)], check=True)
+        subprocess.run(["bash", "-n", str(script_path)], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     @pytest.mark.skipif(shutil.which("zsh") is None, reason="zsh not available")
     def test_zsh_script_is_syntactically_valid(self, deis_module, tmp_path):
         script_path = tmp_path / "completion.zsh"
         script_path.write_text(deis_module._zsh_completion_script())
-        subprocess.run(["zsh", "-n", str(script_path)], check=True)
+        subprocess.run(["zsh", "-n", str(script_path)], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
     def test_bash_completion_offers_subcommands_and_run_choices(self, deis_module, tmp_path):
         script_path = tmp_path / "completion.bash"
         script_path.write_text(deis_module._bash_completion_script())
-        result = subprocess.run(
-            [
+        result = subprocess.run(  # noqa: S603 - argv list, no shell
+            [  # noqa: S607 - tool from PATH on purpose
                 "bash",
                 "-c",
                 f"""

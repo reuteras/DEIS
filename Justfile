@@ -149,7 +149,7 @@ test: _venv-dir
     uv run pytest
 
 # CI runs the same script (tests.yml's unpack-e2e job).
-# Run the real unpack container against generated hostile archives (needs Docker)
+# Run the real unpack and ingest containers against generated hostile archives (needs Docker)
 test-e2e: _venv-dir
     tests/e2e/run.sh
 

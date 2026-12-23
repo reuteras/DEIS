@@ -521,22 +521,23 @@ def build_objects() -> list[dict]:
         ),
         "sensitive": saved_search(
             "Sensitive files",
-            "Files ingest classified by magic number, name or extension as credential stores, key material, secrets-bearing "
-            "config, remote-access configs, executables, disk images, databases or ransom notes (sensitive_class).",
+            "Files ingest classified by magic number, name or extension as credential stores, key material, "
+            "secrets-bearing config, remote-access configs, executables, disk images, databases or ransom notes "
+            "(sensitive_class).",
             "sensitive_class: *",
             ["filename", "sha256", "sensitive_class", "extension", "attachment.content_type", "file_size"],
         ),
         "ransom": saved_search(
             "Ransom notes",
-            "Files whose name or opening text looks like a ransomware note - the group's own words, payment address and "
-            "contact details usually live here.",
+            "Files whose name or opening text looks like a ransomware note - the group's own words, payment "
+            "address and contact details usually live here.",
             "sensitive_class: ransom_note",
             ["filename", "sha256", "artifacts.onion_addresses", "artifacts.bitcoin_addresses", "pii.emails"],
         ),
         "email": saved_search(
             "Email messages",
-            "RFC 822 messages (.eml, mbox messages, readpst output) with their parsed sender, recipients, subject, date "
-            "and attachment names (item 50).",
+            "RFC 822 messages (.eml, mbox messages, readpst output) with their parsed sender, recipients, "
+            "subject, date and attachment names (item 50).",
             "email.has_email: true",
             [
                 "email.date",

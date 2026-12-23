@@ -308,11 +308,11 @@ def es_request(path: str, method: str = "GET", body: dict | None = None, timeout
     if not password:
         raise RuntimeError("ELASTIC_PASSWORD is not set (check .env, or run 'deis init').")
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(ES_URL + path, data=data, method=method)
+    req = urllib.request.Request(ES_URL + path, data=data, method=method)  # noqa: S310 - fixed local Elasticsearch/Kibana URL
     req.add_header("Authorization", "Basic " + base64.b64encode(f"elastic:{password}".encode()).decode("ascii"))
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=timeout) as response:
+    with urllib.request.urlopen(req, timeout=timeout) as response:  # noqa: S310 - fixed local Elasticsearch/Kibana URL
         return json.load(response)
 
 
@@ -327,12 +327,12 @@ def kibana_request(path: str, method: str = "GET", body: dict | None = None, tim
     if not password:
         raise RuntimeError("ELASTIC_PASSWORD is not set (check .env, or run 'deis init').")
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(KIBANA_URL + path, data=data, method=method)
+    req = urllib.request.Request(KIBANA_URL + path, data=data, method=method)  # noqa: S310 - fixed local Elasticsearch/Kibana URL
     req.add_header("Authorization", "Basic " + base64.b64encode(f"elastic:{password}".encode()).decode("ascii"))
     req.add_header("kbn-xsrf", "true")
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=timeout) as response:
+    with urllib.request.urlopen(req, timeout=timeout) as response:  # noqa: S310 - fixed local Elasticsearch/Kibana URL
         return json.load(response)
 
 
@@ -346,10 +346,10 @@ def es_bulk(actions: list[dict]) -> dict:
     password = elastic_password()
     if not password:
         raise RuntimeError("ELASTIC_PASSWORD is not set (check .env, or run 'deis init').")
-    req = urllib.request.Request(ES_URL + "/_bulk", data=body, method="POST")
+    req = urllib.request.Request(ES_URL + "/_bulk", data=body, method="POST")  # noqa: S310 - fixed local Elasticsearch/Kibana URL
     req.add_header("Authorization", "Basic " + base64.b64encode(f"elastic:{password}".encode()).decode("ascii"))
     req.add_header("Content-Type", "application/x-ndjson")
-    with urllib.request.urlopen(req, timeout=60) as response:
+    with urllib.request.urlopen(req, timeout=60) as response:  # noqa: S310 - fixed local Elasticsearch/Kibana URL
         return json.load(response)
 
 
@@ -518,7 +518,7 @@ def cmd_init(_args) -> int:
         console.print("[green]Created deis.cfg from deis.cfg.default.[/green]")
 
     try:
-        info = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))
+        info = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))  # noqa: S607 - tool from PATH on purpose
         mem_gb = info.get("MemTotal", 0) / (1024**3)
         if mem_gb < 18:
             console.print(
@@ -537,7 +537,7 @@ def cmd_doctor(_args) -> int:
     ok = True
 
     try:
-        subprocess.run(["docker", "info"], check=True, capture_output=True)
+        subprocess.run(["docker", "info"], check=True, capture_output=True)  # noqa: S607 - tool from PATH on purpose
         console.print("[green]Docker: reachable.[/green]")
     except (subprocess.CalledProcessError, FileNotFoundError):
         console.print("[red]Docker: not reachable. Is it running?[/red]")
@@ -560,7 +560,9 @@ def cmd_doctor(_args) -> int:
 
     try:
         ps_output = subprocess.check_output(
-            ["docker", "compose", "ps", "--format", "json", "--all"], cwd=REPO_ROOT, text=True
+            ["docker", "compose", "ps", "--format", "json", "--all"],  # noqa: S607 - tool from PATH on purpose
+            cwd=REPO_ROOT,
+            text=True,
         )
         for line in ps_output.splitlines():
             container = json.loads(line)
@@ -592,7 +594,7 @@ def check_tor_egress() -> bool:
     """
     try:
         running = subprocess.check_output(
-            ["docker", "compose", "ps", "--status", "running", "--format", "{{.Service}}"],
+            ["docker", "compose", "ps", "--status", "running", "--format", "{{.Service}}"],  # noqa: S607 - tool from PATH on purpose
             cwd=REPO_ROOT,
             text=True,
         ).split()
@@ -609,7 +611,7 @@ def check_tor_egress() -> bool:
         return True
 
     result = subprocess.run(
-        ["docker", "compose", "exec", "-T", "deis", "/deis/bin/torcheck.sh"],
+        ["docker", "compose", "exec", "-T", "deis", "/deis/bin/torcheck.sh"],  # noqa: S607 - tool from PATH on purpose
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -634,7 +636,7 @@ def cmd_build(_args) -> int:
     # already covers all four - only setup's own profile is missing from it.
     command = ["docker", "compose", "--profile", "deis", "--profile", "setup", "build"]
     console.print(f"Running: {' '.join(command)}")
-    return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode
+    return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode  # noqa: S603 - argv list, no shell
 
 
 def _sync_geo_map_basemap() -> None:
@@ -697,7 +699,7 @@ def cmd_run(args) -> int:
     profile = {"setup": "setup", "download": "download", "extract": "unpack", "ingest": "ingest"}.get(args.only, "deis")
     command = ["docker", "compose", "--profile", profile, "up", "-d"]
     console.print(f"Running: {' '.join(command)}")
-    result = subprocess.run(command, cwd=REPO_ROOT, check=False)
+    result = subprocess.run(command, cwd=REPO_ROOT, check=False)  # noqa: S603 - argv list, no shell
     if result.returncode != 0 or profile != "setup":
         return result.returncode
 
@@ -706,7 +708,7 @@ def cmd_run(args) -> int:
     # its own when the container exits, so this blocks until setup is done
     # instead of leaving the caller to poll or tail logs separately.
     console.print("Following setup container logs until it exits...")
-    log_result = subprocess.run(["docker", "compose", "logs", "setup", "-f"], cwd=REPO_ROOT, check=False)
+    log_result = subprocess.run(["docker", "compose", "logs", "setup", "-f"], cwd=REPO_ROOT, check=False)  # noqa: S607 - tool from PATH on purpose
     if log_result.returncode == 0:
         # setup/export.ndjson's own "Photo GPS locations" map never
         # includes the EMS basemap layer itself (see that file) - applied
@@ -1166,7 +1168,8 @@ def cmd_subject(args) -> int:
     console.print(table)
     if len(ordered) > PII_REPORT_TABLE_LIMIT:
         console.print(
-            f"[yellow]{len(ordered) - PII_REPORT_TABLE_LIMIT} more not shown - use --output <file> to export all.[/yellow]"
+            f"[yellow]{len(ordered) - PII_REPORT_TABLE_LIMIT} more not shown - "
+            "use --output <file> to export all.[/yellow]"
         )
     return 0
 
@@ -1226,8 +1229,11 @@ def cmd_watchlist(args) -> int:
                     actions.append(
                         {
                             "script": {
-                                "source": "if (ctx._source.watchlist_hits == null) { ctx._source.watchlist_hits = []; } "
-                                "if (!ctx._source.watchlist_hits.contains(params.term)) { ctx._source.watchlist_hits.add(params.term); }",
+                                "source": (
+                                    "if (ctx._source.watchlist_hits == null) { ctx._source.watchlist_hits = []; } "
+                                    "if (!ctx._source.watchlist_hits.contains(params.term)) { "
+                                    "ctx._source.watchlist_hits.add(params.term); }"
+                                ),
                                 "lang": "painless",
                                 "params": {"term": term},
                             }
@@ -2885,8 +2891,8 @@ def _backup_es_volume(destination: Path) -> None:
     export/import or password-reset step needed on restore.
     """
     destination.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
+    subprocess.run(  # noqa: S603 - argv list, no shell
+        [  # noqa: S607 - tool from PATH on purpose
             "docker",
             "run",
             "--rm",
@@ -2921,10 +2927,10 @@ def _restore_es_volume(source: Path) -> None:
     warns "already exists but was not created by Docker Compose" -
     confirmed live, harmless but noisy every single restore.
     """
-    subprocess.run(["docker", "volume", "rm", "-f", ES_VOLUME_NAME], check=False)
-    subprocess.run(["docker", "compose", "create", "elasticsearch"], cwd=REPO_ROOT, check=True)
-    subprocess.run(
-        [
+    subprocess.run(["docker", "volume", "rm", "-f", ES_VOLUME_NAME], check=False)  # noqa: S603, S607 - argv list, tool from PATH
+    subprocess.run(["docker", "compose", "create", "elasticsearch"], cwd=REPO_ROOT, check=True)  # noqa: S607 - tool from PATH on purpose
+    subprocess.run(  # noqa: S603 - argv list, no shell
+        [  # noqa: S607 - tool from PATH on purpose
             "docker",
             "run",
             "--rm",
@@ -2953,7 +2959,7 @@ def _compose_images(profiles: list[str]) -> list[str]:
     for profile in profiles:
         command += ["--profile", profile]
     command += ["config", "--images"]
-    result = subprocess.run(command, cwd=REPO_ROOT, check=True, capture_output=True, text=True)
+    result = subprocess.run(command, cwd=REPO_ROOT, check=True, capture_output=True, text=True)  # noqa: S603 - argv list, no shell
     return sorted({line.strip() for line in result.stdout.splitlines() if line.strip()})
 
 
@@ -2968,15 +2974,15 @@ def _save_container_logs(destination: Path) -> None:
     """
     destination.mkdir(parents=True, exist_ok=True)
     services = subprocess.run(
-        ["docker", "compose", "--profile", "deis", "--profile", "setup", "config", "--services"],
+        ["docker", "compose", "--profile", "deis", "--profile", "setup", "config", "--services"],  # noqa: S607 - tool from PATH on purpose
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout.split()
     for service in services:
-        result = subprocess.run(
-            ["docker", "compose", "logs", "--no-color", "--timestamps", service],
+        result = subprocess.run(  # noqa: S603 - argv list, no shell
+            ["docker", "compose", "logs", "--no-color", "--timestamps", service],  # noqa: S607 - tool from PATH on purpose
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -2992,7 +2998,7 @@ def _image_present_locally(image: str) -> bool:
     images --format` alone doesn't cleanly match the latter, `docker
     image inspect` handles both the same way.
     """
-    return subprocess.run(["docker", "image", "inspect", image], capture_output=True, check=False).returncode == 0
+    return subprocess.run(["docker", "image", "inspect", image], capture_output=True, check=False).returncode == 0  # noqa: S603, S607 - argv list, tool from PATH
 
 
 def _build_manifest(images: list[str], missing_images: list[str], counts: dict) -> dict:
@@ -3001,7 +3007,11 @@ def _build_manifest(images: list[str], missing_images: list[str], counts: dict) 
     (see _manifest_mismatches below).
     """
     commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        ["git", "rev-parse", "HEAD"],  # noqa: S607 - tool from PATH on purpose
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
     return {
         "archived_at": datetime.now(UTC).isoformat(),
@@ -3085,13 +3095,13 @@ def cmd_archive(args) -> int:
         console.print("[yellow]Elasticsearch is not reachable - archiving whatever is in its volume as-is.[/yellow]")
 
     console.print("[yellow]Stopping Elasticsearch briefly to copy its data directory...[/yellow]")
-    subprocess.run(["docker", "compose", "stop", "elasticsearch"], cwd=REPO_ROOT, check=False)
+    subprocess.run(["docker", "compose", "stop", "elasticsearch"], cwd=REPO_ROOT, check=False)  # noqa: S607 - tool from PATH on purpose
 
     console.print("Backing up the Elasticsearch volume (this can take a while on a large corpus)...")
     _backup_es_volume(destination)
 
     console.print("Restarting Elasticsearch...")
-    subprocess.run(["docker", "compose", "up", "-d", "elasticsearch"], cwd=REPO_ROOT, check=True)
+    subprocess.run(["docker", "compose", "up", "-d", "elasticsearch"], cwd=REPO_ROOT, check=True)  # noqa: S607 - tool from PATH on purpose
     console.print("Waiting for Elasticsearch to become reachable again...")
     for _ in range(60):
         try:
@@ -3113,10 +3123,10 @@ def cmd_archive(args) -> int:
     if missing:
         console.print(f"[yellow]Not present locally, skipping (run 'deis build' first?): {', '.join(missing)}[/yellow]")
     if to_save:
-        subprocess.run(["docker", "save", *to_save, "-o", str(destination / "images.tar")], check=True)
+        subprocess.run(["docker", "save", *to_save, "-o", str(destination / "images.tar")], check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     console.print("Archiving extracted/ and status/ (this can take a while)...")
-    subprocess.run(["tar", "-cf", str(destination / "extracted.tar"), "extracted", "status"], cwd=REPO_ROOT, check=True)
+    subprocess.run(["tar", "-cf", str(destination / "extracted.tar"), "extracted", "status"], cwd=REPO_ROOT, check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     shutil.copyfile(REPO_ROOT / "deis.cfg", destination / "deis.cfg")
     # Included deliberately, not a safer-by-default exclusion: the dump
@@ -3178,7 +3188,11 @@ def cmd_restore(args) -> int:
     console.print(f"Archive from {manifest.get('archived_at', '?')}, DEIS commit {manifest.get('deis_commit', '?')}.")
     target_commit = manifest.get("deis_commit", "")
     current_commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        ["git", "rev-parse", "HEAD"],  # noqa: S607 - tool from PATH on purpose
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
     switch_commit = _archive_commit_mismatch(target_commit, current_commit)
     # Only auto-switch on a clean tree - git checkout itself refuses to
@@ -3191,7 +3205,11 @@ def cmd_restore(args) -> int:
     if switch_commit:
         tree_is_dirty = bool(
             subprocess.run(
-                ["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+                ["git", "status", "--porcelain"],  # noqa: S607 - tool from PATH on purpose
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
             ).stdout.strip()
         )
         if tree_is_dirty:
@@ -3214,8 +3232,12 @@ def cmd_restore(args) -> int:
 
     if switch_commit and not tree_is_dirty:
         console.print(f"Checking out DEIS commit {target_commit}...")
-        checkout = subprocess.run(
-            ["git", "checkout", target_commit], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        checkout = subprocess.run(  # noqa: S603 - argv list, no shell
+            ["git", "checkout", target_commit],  # noqa: S607 - tool from PATH on purpose
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if checkout.returncode != 0:
             console.print(
@@ -3231,12 +3253,12 @@ def cmd_restore(args) -> int:
     images_tar = source / "images.tar"
     if images_tar.is_file():
         console.print("Loading container images...")
-        subprocess.run(["docker", "load", "-i", str(images_tar)], check=True)
+        subprocess.run(["docker", "load", "-i", str(images_tar)], check=True)  # noqa: S603, S607 - argv list, tool from PATH
     else:
         console.print("[yellow]No images.tar in the archive - skipping (nothing was saved at archive time).[/yellow]")
 
     console.print("Extracting extracted/ and status/...")
-    subprocess.run(["tar", "-xf", str(source / "extracted.tar")], cwd=REPO_ROOT, check=True)
+    subprocess.run(["tar", "-xf", str(source / "extracted.tar")], cwd=REPO_ROOT, check=True)  # noqa: S603, S607 - argv list, tool from PATH
 
     cfg_path = REPO_ROOT / "deis.cfg"
     archived_cfg = source / "deis.cfg"
@@ -3264,7 +3286,7 @@ def cmd_restore(args) -> int:
         console.print(f"[red]{es_data_tar} not found - cannot restore Elasticsearch data.[/red]")
         return 1
     console.print("Stopping Elasticsearch...")
-    subprocess.run(["docker", "compose", "stop", "elasticsearch"], cwd=REPO_ROOT, check=False)
+    subprocess.run(["docker", "compose", "stop", "elasticsearch"], cwd=REPO_ROOT, check=False)  # noqa: S607 - tool from PATH on purpose
     console.print("Restoring the Elasticsearch volume (this can take a while on a large corpus)...")
     _restore_es_volume(source)
 
@@ -3277,7 +3299,9 @@ def cmd_restore(args) -> int:
     # actually reachable avoids it going through its own doomed connection
     # retries against a still-starting Elasticsearch for no reason.
     subprocess.run(
-        ["docker", "compose", "up", "-d", "elasticsearch", "web", "gotenberg", "notebook"], cwd=REPO_ROOT, check=True
+        ["docker", "compose", "up", "-d", "elasticsearch", "web", "gotenberg", "notebook"],  # noqa: S607 - tool from PATH on purpose
+        cwd=REPO_ROOT,
+        check=True,
     )
     console.print("Waiting for Elasticsearch to become reachable...")
     for _ in range(60):
@@ -3293,7 +3317,7 @@ def cmd_restore(args) -> int:
     console.print("Restore complete.")
 
     console.print("Starting Kibana...")
-    subprocess.run(["docker", "compose", "up", "-d", "kibana"], cwd=REPO_ROOT, check=True)
+    subprocess.run(["docker", "compose", "up", "-d", "kibana"], cwd=REPO_ROOT, check=True)  # noqa: S607 - tool from PATH on purpose
 
     live_counts = {
         "unique_sha256": count_files(REPO_ROOT / "extracted" / "sha256", exclude=set()),
@@ -3396,7 +3420,7 @@ def _confirm_and_run(command: list[str], warning: str) -> int:
     if answer.strip().lower() != "yes":
         console.print("Aborted.")
         return 1
-    return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode
+    return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode  # noqa: S603 - argv list, no shell
 
 
 def build_parser() -> argparse.ArgumentParser:

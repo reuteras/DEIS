@@ -19,6 +19,9 @@ reasoning, and the write-ups themselves are still in this file's history
 
 Effort is rough: **S** = an afternoon, **M** = a few days, **L** = a project.
 
+New work is tracked as GitHub issues rather than added here; this file keeps the history of
+items 1-59 that commits refer to.
+
 ## Context
 
 DEIS is a docker compose pipeline for investigating ransomware leak dumps:
@@ -132,8 +135,10 @@ Recording these so they are not re-litigated later:
 - `tests/e2e/` (`just test-e2e`, and CI's `unpack-e2e` job) runs the real unpack container
   against hostile archives generated at test time - nested zip → tar.gz → zip, zip-slip,
   decompression bomb, truncated archive, known and unknown passwords - and checks that each
-  one is either extracted or listed in exactly the status file that explains why not. Still
-  missing: an image-only PDF/OCR case, and anything past unpack (ingest needs Elasticsearch).
+  one is either extracted or listed in exactly the status file that explains why not, and that
+  an image of text gets its OCR sidecar. It then runs the real setup script and ingest
+  container against a throwaway single-node Elasticsearch, and checks that every extracted file
+  became a document with the right status, content and `source_chain`.
 - Reproduce each failure before fixing it. Kill the ingest container mid-run and confirm the
   file is retried; submit a `magnet:` URL and confirm it is rejected rather than leaked; add a
   never-completing URL and confirm the pipeline reports it as stalled rather than hanging.

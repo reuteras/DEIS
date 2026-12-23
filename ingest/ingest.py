@@ -703,7 +703,7 @@ def _xlsx_parse_xml_part(data: bytes) -> ET.Element:
         raise ValueError("XML part contains a DOCTYPE/ENTITY declaration - refusing to parse")
     # Safe against external entity expansion by default; internal entity
     # expansion is guarded above. No safer stdlib parser to swap in.
-    return ET.fromstring(data)
+    return ET.fromstring(data)  # noqa: S314 - DOCTYPE/ENTITY refused above; stdlib-only by design
 
 
 def _xlsx_read_part(zf: zipfile.ZipFile, name: str) -> bytes | None:

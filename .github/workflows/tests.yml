@@ -13,6 +13,30 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Everything bin/pyproject.toml's requires-python allows.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --locked --dev
+
+      - name: Run test suite
+        run: uv run pytest
+
+  ruff:
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,14 +55,27 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
 
+  mypy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --dev
+
       - name: Type check with mypy
         run: uv run mypy
 
-      - name: Run test suite
-        run: uv run pytest
-
   # The real unpack container against generated hostile archives (nested,
-  # zip-slip, decompression bomb, truncated, password-protected).
+  # zip-slip, decompression bomb, truncated, password-protected) and scanned
+  # images, then the real ingest container into a throwaway Elasticsearch.
   unpack-e2e:
     runs-on: ubuntu-latest
 
@@ -54,14 +91,14 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --dev
 
-      - name: Unpack end to end
+      - name: Unpack and ingest end to end
         run: tests/e2e/run.sh "${RUNNER_TEMP}/unpack-e2e"
 
   # The required check (ruleset required-checks); see dev-docs docs/github.md.
   tests-passed:
     name: Checks passed
     if: always()
-    needs: [pytest, unpack-e2e]
+    needs: [pytest, ruff, mypy, unpack-e2e]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

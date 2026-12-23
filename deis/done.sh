@@ -2,8 +2,6 @@
 
 sleep 6
 
-[[ -f /status/dies_done ]] && pkill -9 crond
-
 # Guarded on "not yet moved everything" rather than a one-shot flag, so a file
 # that lands in /downloader/data late, or a move that failed the first time
 # around (disk full, permissions), is retried on the next cron tick instead

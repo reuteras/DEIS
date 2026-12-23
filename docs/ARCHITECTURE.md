@@ -10,7 +10,7 @@ ES/Kibana HTTP calls.
 
 | Service | Image/base | Profile(s) | Role |
 |---|---|---|---|
-| `deis` | custom, cron (`dcron`) | `deis` | Orchestrator: crontab runs `urls.sh` → `download.sh` → `done.sh` every minute. Submits queued URLs to aria2, polls aria2 for batch completion, moves finished downloads into `files/`. |
+| `deis` | custom, busybox `crond` (jobs run as uid 1000) | `deis` | Orchestrator: crontab runs `urls.sh` → `download.sh` → `done.sh` every minute. Submits queued URLs to aria2, polls aria2 for batch completion, moves finished downloads into `files/`. |
 | `downloader` | custom, aria2 | `deis`, `download` | aria2c daemon (JSON-RPC on 6800), patched for TOR-friendly retry/timeout behavior. Fetches `.onion` URLs via the TOR proxy, clearnet URLs directly (unless `FORCE_TOR=true`). Writes into `downloader/data`. |
 | `controller` | AriaNg (static, nginx) | `deis`, `download` | Web UI (port 8080) for the aria2 RPC endpoint — visibility/control over the download queue, no pipeline logic of its own. |
 | `unpack` | custom, 7-Zip + readpst + tesseract | `deis`, `unpack` | Recursive archive extraction, PST/OST parsing, OCR sidecar generation. Reads `files/`, writes `extracted/`. |

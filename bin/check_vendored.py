@@ -90,20 +90,20 @@ def _http_json(url: str) -> object:
     # no reason to see it.
     if GITHUB_TOKEN and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=15) as response:
+    req = urllib.request.Request(url, headers=headers)  # noqa: S310 - callers pass fixed https endpoints
+    with urllib.request.urlopen(req, timeout=15) as response:  # noqa: S310 - callers pass fixed https endpoints
         return json.load(response)
 
 
 def _http_text(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=15) as response:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - callers pass fixed https endpoints
+    with urllib.request.urlopen(req, timeout=15) as response:  # noqa: S310 - callers pass fixed https endpoints
         return response.read().decode("utf-8", errors="replace")
 
 
 def _http_bytes(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=60) as response:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - callers pass fixed https endpoints
+    with urllib.request.urlopen(req, timeout=60) as response:  # noqa: S310 - callers pass fixed https endpoints
         return response.read()
 
 
@@ -464,11 +464,12 @@ def geonamescache_upgrade(new_version: str) -> list[str]:
         "    f.write('#name\\tlat\\tlon\\tcountry\\tpopulation\\n')\n"
         "    for c in cities:\n"
         "        name = c['name'].replace('\\t', ' ')\n"
-        "        f.write(f\"{name}\\t{c['latitude']}\\t{c['longitude']}\\t{c['countrycode']}\\t{c['population']}\\n\")\n"
+        "        f.write(f\"{name}\\t{c['latitude']}\\t{c['longitude']}\\t"
+        "{c['countrycode']}\\t{c['population']}\\n\")\n"
         "print(len(cities))\n"
     )
-    result = subprocess.run(
-        ["uv", "run", f"--with=geonamescache=={new_version}", "python3", "-c", generator],
+    result = subprocess.run(  # noqa: S603 - argv list, no shell
+        ["uv", "run", f"--with=geonamescache=={new_version}", "python3", "-c", generator],  # noqa: S607 - tool from PATH on purpose
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -681,7 +682,7 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
 
 
 GITHUB_TOKEN_HELP = (
-    "GitHub API token, to avoid the 60 requests/hour unauthenticated rate limit - this script's "
+    "GitHub API token, to avoid the 60 requests/hour unauthenticated rate limit - this script's "  # noqa: S105 - help text, not a token
     "GitHub-based items alone are several calls a run, so a handful of runs in one session can "
     "exhaust it (confirmed live: every GitHub-based item started failing with 'HTTP Error 403: "
     "rate limit exceeded'). Falls back to $GITHUB_TOKEN or $GH_TOKEN if not given. Developer-only "

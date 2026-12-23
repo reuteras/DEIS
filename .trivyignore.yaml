@@ -3,5 +3,5 @@ misconfigurations:
     paths:
       - "deis/Dockerfile"
     statement: >-
-      crond must run as root to manage /etc/crontabs and execute cron
-      entries; the deis user is created but intentionally not used.
+      busybox crond must run as root to switch users; every cron job runs
+      as the unprivileged deis user (/etc/crontabs/deis), see deis/dcron.sh.

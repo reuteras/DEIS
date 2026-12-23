@@ -202,7 +202,7 @@ services:
     # port, and Chromium additionally runs without JavaScript and refuses
     # any public address. LibreOffice has no equivalent switch, which is why
     # the network isolation is the part that actually matters.
-    image: gotenberg/gotenberg:9.14.0@sha256:8edd96f0388e01c5f6b1ea84fe53d5f98abcd68a444030260004551f84433cf9
+    image: gotenberg/gotenberg:9.15.0@sha256:ac578fce188c065185f9d42e7799d989ad64c06536e166b7e890b113c48c2761
     command:
       - gotenberg
       - --chromium-disable-javascript=true

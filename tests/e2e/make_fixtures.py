@@ -10,8 +10,8 @@ Writes into OUTDIR:
 
     files/        one fixture per case, the unpack container's /files
     passwords/    e2e.txt, the password list (the container's /passwords)
-    manifest.json fixture name -> sha256, since unpack moves the originals
-                  away and the still_*.txt status files record sha256s
+    manifest.json fixture name -> sha256 (unpack moves the originals away,
+    and the still_*.txt status files record sha256s)
 
 Usage: python3 make_fixtures.py OUTDIR [PATH_TO_7ZZ]
 """
@@ -20,6 +20,7 @@ import hashlib
 import io
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -30,8 +31,6 @@ from pathlib import Path
 
 NESTED_MARKER = "DEIS-E2E-NESTED-MARKER"
 PASSWORD_MARKER = "DEIS-E2E-PASSWORD-MARKER"
-KNOWN_PASSWORD = "e2e-known-password"
-UNKNOWN_PASSWORD = "e2e-password-not-in-any-list"
 # Far over unpack's default max_compression_ratio (200x): zeros deflate to
 # roughly 1/1000 of their size.
 BOMB_BYTES = 32 * 1024 * 1024
@@ -97,21 +96,24 @@ def main(argv: list[str]) -> int:
         return 2
     outdir = Path(argv[1])
     seven_zip = argv[2] if len(argv) == 3 else (shutil.which("7zz") or "/7zz")
+    # Throwaway test value, made fresh per run rather than kept as a literal.
+    known_password = secrets.token_hex(16)
 
     fixtures = {
         "nested.zip": nested(),
         "zip-slip.zip": zip_slip(),
         "bomb.zip": bomb(),
         "corrupt.zip": corrupt(),
-        "known-password.zip": encrypted(seven_zip, KNOWN_PASSWORD, PASSWORD_MARKER),
-        "unknown-password.zip": encrypted(seven_zip, UNKNOWN_PASSWORD, "never readable"),
+        "known-password.zip": encrypted(seven_zip, known_password, PASSWORD_MARKER),
+        # Never written anywhere, so unpack cannot know it.
+        "unknown-password.zip": encrypted(seven_zip, secrets.token_hex(16), "never readable"),
     }
 
     files = outdir / "files"
     files.mkdir(parents=True, exist_ok=True)
     passwords = outdir / "passwords"
     passwords.mkdir(exist_ok=True)
-    (passwords / "e2e.txt").write_text(f"# unpack e2e test\n{KNOWN_PASSWORD}\n")
+    (passwords / "e2e.txt").write_text(f"# unpack e2e test\n{known_password}\n")
 
     manifest = {}
     for name, data in fixtures.items():

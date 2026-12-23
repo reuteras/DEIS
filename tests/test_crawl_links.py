@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def crawl_links():
     spec = importlib.util.spec_from_file_location("crawl_links", REPO_ROOT / "deis" / "crawl_links.py")
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

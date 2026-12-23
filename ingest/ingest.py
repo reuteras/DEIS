@@ -1240,7 +1240,7 @@ def process_batch(items):
     rule per document. Returns (status, sha256, error) tuples, one per item,
     the same shape prepare_file's callers already expect.
     """
-    results = []
+    results: list[tuple[str, str, str | None]] = []
     responses = bulk_request(items)
     if responses is None:
         return [
@@ -1394,7 +1394,7 @@ def process_rows_batch(items):
     full-text indexing, so a row-indexing failure here must never fail
     the file's own blob-indexing outcome or the run's overall exit code.
     """
-    results = []
+    results: list[tuple[str, str, str | None]] = []
     responses = rows_bulk_request(items)
     if responses is None:
         return [

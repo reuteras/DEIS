@@ -1,19 +1,12 @@
 ---
 repos:
-  # Local hooks, so ruff runs at the version uv.lock pins - the same one CI
-  # and `just test` use - rather than a second pin here that can drift.
-  - repo: local
+  # rev must match the ruff version in uv.lock; bump them together.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: ef6cf06c079dd6b299dfc720b0f14400c9d168e1 # frozen: v0.17.5
     hooks:
       - id: ruff-check
-        name: ruff check
-        entry: uv run ruff check --force-exclude
-        language: system
-        types_or: [python, pyi]
+        args: [--fix]
       - id: ruff-format
-        name: ruff format
-        entry: uv run ruff format --check --force-exclude
-        language: system
-        types_or: [python, pyi]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

@@ -42,7 +42,9 @@ jobs:
           # pre-commit can't install node hooks with the npm shipped in
           # super-linter v9 (EALLOWGIT). Markdown is still checked by
           # super-linter's own MARKDOWN linter.
-          SKIP: markdownlint
+          # betterleaks only looks at staged changes, of which CI has none;
+          # super-linter's own GITLEAKS covers the repo here.
+          SKIP: markdownlint,betterleaks
           DEFAULT_BRANCH: main
           VALIDATE_ALL_CODEBASE: true
           VALIDATE_BIOME_LINT: false
@@ -62,6 +64,9 @@ jobs:
           VALIDATE_PYTHON_RUFF_FORMAT: false
           VALIDATE_SHELL_SHFMT: false
           VALIDATE_SPELL_CODESPELL: false
-          LINTER_RULES_PATH: /
+          LINTER_RULES_PATH: .
+          # Without this, ruff runs with super-linter's own template instead
+          # of the rules tests.yml and pre-commit use.
+          PYTHON_RUFF_CONFIG_FILE: pyproject.toml
           # yamllint disable-line rule:line-length
           FILTER_REGEX_EXCLUDE: .*/(apple|nccgroup|sqlite|tripwire|truesec)\.(xml|html)|.*/downloader/creatorrc/.*\.py

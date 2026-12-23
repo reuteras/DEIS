@@ -609,12 +609,13 @@ maybe_ocr() {
 # extract_timeout covers the whole document, ocr_pdf_max_pages the page count;
 # hitting either keeps the text found so far and is logged, never silent.
 maybe_ocr_pdf() {
-    local final_path="$1" mime ocr_languages max_pages pages last page remaining deadline text="" page_text
+    local final_path="$1" mime ocr_languages max_pages pages last page ocr_timeout remaining text="" page_text status
+    local started="${SECONDS}"
     config_true_default ocr true || return 0
     config_true_default ocr_pdf true || return 0
     mime="$(file --mime-type -b -- "${final_path}" 2>/dev/null)"
     [[ "${mime}" == "application/pdf" ]] || return 0
-    deadline=$((SECONDS + $(config_int extract_timeout "${EXTRACT_TIMEOUT_DEFAULT}")))
+    ocr_timeout="$(config_int extract_timeout "${EXTRACT_TIMEOUT_DEFAULT}")"
     # No page count means encrypted or broken: nothing to render.
     pages="$(timeout 60 pdfinfo "${final_path}" 2>/dev/null | awk '/^Pages:/ {print $2}')"
     [[ "${pages}" =~ ^[0-9]+$ ]] || return 0
@@ -629,14 +630,24 @@ maybe_ocr_pdf() {
         log OCR "Only the first ${max_pages} of ${pages} pages will be OCR'd (ocr_pdf_max_pages): ${final_path}"
     fi
     for (( page = 1; page <= last; page++ )); do
-        remaining=$((deadline - SECONDS))
-        if (( remaining <= 0 )); then
-            log OCR "OCR timed out, stopped before page ${page} of ${pages}: ${final_path}"
+        # 0 means no limit, as it does for every other extract_timeout user.
+        remaining=0
+        status=0
+        if (( ocr_timeout > 0 )); then
+            remaining=$((started + ocr_timeout - SECONDS))
+            (( remaining > 0 )) || status=124
+        fi
+        if (( status == 0 )); then
+            page_text="$(set -o pipefail
+                timeout "${remaining}" pdftoppm -f "${page}" -l "${page}" -gray -scale-to 2500 "${final_path}" 2>/dev/null \
+                    | timeout "${remaining}" tesseract -l "${ocr_languages}" stdin stdout 2>/dev/null)"
+            status=$?
+            [[ -n "${page_text//[[:space:]]/}" ]] && text+="${page_text}"$'\n'
+        fi
+        if (( status == 124 )); then
+            log OCR "OCR timed out on page ${page} of ${pages}, the rest is not searchable: ${final_path}"
             break
         fi
-        page_text="$(timeout "${remaining}" pdftoppm -f "${page}" -l "${page}" -gray -scale-to 2500 "${final_path}" 2>/dev/null \
-            | timeout "${remaining}" tesseract -l "${ocr_languages}" stdin stdout 2>/dev/null)"
-        [[ -n "${page_text//[[:space:]]/}" ]] && text+="${page_text}"$'\n'
     done
     if [[ -n "${text}" ]]; then
         printf '%s' "${text}" > "${final_path}.ocr.txt"

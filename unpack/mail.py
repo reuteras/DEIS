@@ -22,6 +22,7 @@ collision inside one message gets a -dupN suffix rather than overwriting.
 
 import email
 import email.header
+import email.message
 import email.policy
 import mailbox
 import re
@@ -96,7 +97,7 @@ def extract_attachments(source: Path, outdir: Path) -> int:
             # writes the whole message out as an .eml of its own, the
             # extension ingest's own detection also honours.
             inner = part.get_payload()
-            if isinstance(inner, list) and inner:
+            if isinstance(inner, list) and inner and isinstance(inner[0], email.message.Message):
                 index += 1
                 if written == 0:
                     outdir.mkdir(parents=True, exist_ok=True)
@@ -110,7 +111,7 @@ def extract_attachments(source: Path, outdir: Path) -> int:
         if not filename and not disposition.startswith("attachment"):
             continue
         payload = part.get_payload(decode=True)
-        if not payload:
+        if not isinstance(payload, bytes) or not payload:
             continue
         index += 1
         if written == 0:

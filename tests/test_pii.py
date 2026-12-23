@@ -18,6 +18,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("deis_pii", REPO_ROOT / "bin" / "pii.py")
+assert spec is not None and spec.loader is not None
 pii = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = pii
 spec.loader.exec_module(pii)

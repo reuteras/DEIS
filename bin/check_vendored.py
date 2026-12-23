@@ -129,7 +129,9 @@ def github_newest_release_tag_including_prereleases(owner_repo: str) -> str:
     newest non-draft one, prerelease or not (the API lists newest first).
     """
     data = _http_json(f"https://api.github.com/repos/{owner_repo}/releases?per_page=20")
-    for release in data:  # type: ignore[union-attr]
+    if not isinstance(data, list):
+        raise ValueError(f"unexpected response listing releases for {owner_repo}: {data!r}")  # noqa: TRY004 - FETCH_ERRORS catches ValueError, not TypeError
+    for release in data:
         if not release["draft"]:
             return release["tag_name"]
     raise ValueError(f"no published releases found for {owner_repo}")
@@ -143,7 +145,9 @@ def github_latest_matching_release_tag(owner_repo: str, prefix: str) -> str | No
     suffix rather than string sort (so "3.10.0" sorts after "3.9.0").
     """
     data = _http_json(f"https://api.github.com/repos/{owner_repo}/releases?per_page=100")
-    matching = [r["tag_name"] for r in data if r["tag_name"].startswith(prefix)]  # type: ignore[union-attr]
+    if not isinstance(data, list):
+        raise ValueError(f"unexpected response listing releases for {owner_repo}: {data!r}")  # noqa: TRY004 - FETCH_ERRORS catches ValueError, not TypeError
+    matching = [r["tag_name"] for r in data if r["tag_name"].startswith(prefix)]
     if not matching:
         return None
 

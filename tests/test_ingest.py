@@ -1216,7 +1216,7 @@ class TestRowColumnInventory:
             "rows_bulk_request",
             lambda _items: [{"index": {"status": 201}}, {"index": {"status": 400}}],
         )
-        sent = []
+        sent: list[str] = []
 
         def fake_metadata(items):
             sent.extend(item["sha256"] for item in items)

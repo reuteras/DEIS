@@ -142,7 +142,7 @@ def detect_secrets(text: str) -> dict:
     """Runs every credential detector; returns a dict ready to be merged
     into a document's "secrets" field - see bin/deis.py's cmd_secret_scan.
     """
-    result = {
+    result: dict[str, list[str] | bool] = {
         "private_keys": find_private_keys(text),
         "aws_access_keys": find_aws_access_keys(text),
         "github_tokens": find_github_tokens(text),
@@ -184,7 +184,8 @@ def find_ipv4_addresses(text: str) -> tuple[list[str], list[str]]:
     link-local and the other non-global ranges ipaddress knows. Both kept:
     the private ones map the victim's own network, the public ones are
     what it talked to."""
-    public, private = set(), set()
+    public: set[str] = set()
+    private: set[str] = set()
     for candidate in IPV4_RE.findall(text):
         try:
             address = ipaddress.IPv4Address(candidate)
@@ -299,7 +300,7 @@ def detect_artifacts(text: str) -> dict:
     cmd_secret_scan, which writes both groups in one pass.
     """
     public_ipv4, private_ipv4 = find_ipv4_addresses(text)
-    result = {
+    result: dict[str, list[str] | bool] = {
         "ipv4_addresses": public_ipv4,
         "private_ipv4_addresses": private_ipv4,
         "ipv6_addresses": find_ipv6_addresses(text),

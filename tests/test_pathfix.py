@@ -13,6 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def pathfix_module():
     spec = importlib.util.spec_from_file_location("deis_pathfix", REPO_ROOT / "bin" / "pathfix.py")
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

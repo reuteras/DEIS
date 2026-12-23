@@ -129,9 +129,11 @@ Recording these so they are not re-litigated later:
 
 ## Verification approach
 
-- Keep a small fixture dump in the repo — nested archives, a password-protected archive, a
-  zip-slip entry, a decompression bomb, an image-only PDF, a corrupt file — and assert counts
-  end to end.
+- `tests/e2e/` (`just test-e2e`, and CI's `unpack-e2e` job) runs the real unpack container
+  against hostile archives generated at test time - nested zip → tar.gz → zip, zip-slip,
+  decompression bomb, truncated archive, known and unknown passwords - and checks that each
+  one is either extracted or listed in exactly the status file that explains why not. Still
+  missing: an image-only PDF/OCR case, and anything past unpack (ingest needs Elasticsearch).
 - Reproduce each failure before fixing it. Kill the ingest container mid-run and confirm the
   file is retried; submit a `magnet:` URL and confirm it is rejected rather than leaked; add a
   never-completing URL and confirm the pipeline reports it as stalled rather than hanging.

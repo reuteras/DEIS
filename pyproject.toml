@@ -8,6 +8,25 @@ line-length = 120
 # to reformat.
 extend-exclude = ["downloader/creatorrc"]
 
+[tool.mypy]
+files = ["bin", "ingest", "web", "unpack", "setup", "deis", "tests"]
+exclude = ["^downloader/creatorrc/"]
+# Each component directory is its own flat set of scripts (they run in
+# separate containers), not one importable package.
+explicit_package_bases = true
+# bin/deis.py imports its sibling scripts (geo, pii, ...) as top-level
+# modules; check them from source, not the installed deis-bin copy.
+mypy_path = "bin"
+python_version = "3.11"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# Third-party packages that ship no type information.
+[[tool.mypy.overrides]]
+module = ["py3langid", "py3langid.*", "tqdm", "tqdm.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
@@ -15,5 +34,6 @@ testpaths = ["tests"]
 dev = [
     "pip>=26.2.1",
     "pytest>=8.3.4",
+    "mypy>=2.4.1",
     "ruff>=0.16.5",
 ]

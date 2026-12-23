@@ -423,7 +423,7 @@ def control(dashboard: str, field: str, title: str, order: int) -> tuple[str, di
 
 def dashboard(title: str, description: str, panels: list[tuple[dict, list[dict]]], controls=()) -> dict:
     references = []
-    panel_dicts = []
+    panel_dicts: list[dict] = []
     for panel, refs in panels:
         # Panel ids derive from the title, so two panels with one title
         # would silently collapse into one - refuse instead.

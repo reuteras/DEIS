@@ -106,8 +106,10 @@ docker-clean:
     docker images -a | grep -E '^deis-' | cut -f1 -d\  | xargs docker rmi || true
 
 docker-clean-all:
-    docker rmi reuteras/container-notebook || true
-    docker rmi gotenberg/gotenberg || true
+    # Both are pinned by digest in docker-compose.yml, so a plain
+    # `docker rmi <repo>` (which means <repo>:latest) never matched them.
+    docker images -q reuteras/container-notebook | sort -u | xargs -r docker rmi || true
+    docker images -q gotenberg/gotenberg | sort -u | xargs -r docker rmi || true
 
 docker-stop-download:
     docker stop deis-downloader-1 deis-controller-1 || true
@@ -142,8 +144,14 @@ progress: python-bin
 test: _venv-dir
     uv run ruff check .
     uv run ruff format --check .
+    uv run mypy
     uv run python3 setup/dashboards.py --check
     uv run pytest
+
+# CI runs the same script (tests.yml's unpack-e2e job).
+# Run the real unpack container against generated hostile archives (needs Docker)
+test-e2e: _venv-dir
+    tests/e2e/run.sh
 
 # Regenerate setup/export.ndjson's generated dashboards (item 55) after
 # editing setup/dashboards.py - run this, then `just test`, then re-run

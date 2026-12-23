@@ -20,8 +20,16 @@ name: osv-images
     branches:
       - main
   pull_request:
+    # The whole build context, not just the Dockerfile: a patch, install
+    # script or requirements.txt change breaks a build just as easily.
     paths:
       - "**/Dockerfile"
+      - "controller/**"
+      - "deis/**"
+      - "downloader/**"
+      - "ingest/**"
+      - "unpack/**"
+      - "web/**"
       - ".github/workflows/osv-images.yml"
       - "ci/osv-scanner/Dockerfile"
   workflow_dispatch:

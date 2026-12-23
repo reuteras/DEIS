@@ -102,7 +102,7 @@ services:
     build: web
     volumes:
       - ./files:/files:ro
-      - ./extracted/files:/extracted/files
+      - ./extracted/files:/extracted/files:ro
       - ./extracted/sha256:/extracted/sha256:ro
       - ./status:/status:ro
     environment:

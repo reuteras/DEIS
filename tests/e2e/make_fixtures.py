@@ -29,8 +29,8 @@ import json
 import os
 import secrets
 import shutil
-import subprocess
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile

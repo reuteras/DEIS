@@ -61,7 +61,12 @@ def test_nested_file_has_its_full_source_chain(documents: dict[str, dict], manif
     assert "DEIS-E2E-NESTED-MARKER" in _content(note)
 
     chain = note["source_chain"]
-    assert [Path(name).name for name in chain["filenames"]] == ["nested.zip", "inner.tar.gz", "inner.tar", "deepest.zip"]
+    assert [Path(name).name for name in chain["filenames"]] == [
+        "nested.zip",
+        "inner.tar.gz",
+        "inner.tar",
+        "deepest.zip",
+    ]
     assert chain["sha256s"][0] == manifest["nested.zip"]
     assert len(set(chain["sha256s"])) == 4
     assert note["nesting_depth"] == 4

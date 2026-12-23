@@ -65,7 +65,7 @@ urls/, add-urls    ──▶  aria2 (downloader)  ──▶  downloader/data/
   it recursively (nested archives re-processed up to `max_depth`, default 6);
   non-archive files from `files/` are copied straight in; `.msg`/`.eml`/`.mbox`
   are left alone for Tika; OCR text lands as `<name>.ocr.txt` sidecars next to
-  images. This is what `ingest` walks.
+  images and scanned PDFs. This is what `ingest` walks.
 + **`extracted/sha256/`** — dedup namespace: one entry per unique content hash,
   used by `web` to serve/view a file by hash regardless of how many places it
   occurred.

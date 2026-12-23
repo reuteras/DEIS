@@ -139,8 +139,12 @@ def test_image_with_text_gets_an_ocr_sidecar(run_dir: Path) -> None:
     assert "harbour office" in text
 
 
-def test_image_only_pdf_is_kept_but_not_ocred(run_dir: Path) -> None:
-    """maybe_ocr covers image files only, a known limitation documented in
-    unpack/start.sh. If PDFs get OCR one day, this is the test to turn around."""
-    assert len(_find(run_dir / "extracted" / "files", "scanned.pdf")) == 1
-    assert _find(run_dir / "extracted" / "files", "scanned.pdf.ocr.txt") == []
+def test_scanned_pdf_gets_an_ocr_sidecar_with_every_page(run_dir: Path) -> None:
+    sidecars = _find(run_dir / "extracted" / "files", "scanned.pdf.ocr.txt")
+    assert len(sidecars) == 1
+    assert sidecars[0].read_text().count("harbour office") == 2
+
+
+def test_pdf_with_text_of_its_own_is_not_ocred(run_dir: Path) -> None:
+    assert len(_find(run_dir / "extracted" / "files", "captioned.pdf")) == 1
+    assert _find(run_dir / "extracted" / "files", "captioned.pdf.ocr.txt") == []

@@ -32,6 +32,7 @@ PARALLELISM="${PARALLELISM:-$(command -v nproc > /dev/null && nproc || echo 4)}"
 export MAX_EXTRACT_BYTES_DEFAULT=$((10 * 1024 * 1024 * 1024)) # 10 GiB uncompressed
 export MAX_COMPRESSION_RATIO_DEFAULT=200                      # uncompressed:compressed
 export EXTRACT_TIMEOUT_DEFAULT=1800                           # seconds per archive
+export OCR_PDF_MAX_PAGES_DEFAULT=100                            # pages per scanned PDF
 
 log() {
     # $1 = level (EXTRACTED / COPIED / ENCRYPTED / CORRUPT / UNSAFE / RENAMED / MULTIVOLUME / DEPTH-LIMIT / OCR / TABLES / DECRYPTED / MAILBOX / ATTACHMENTS)
@@ -575,9 +576,7 @@ try_extract() {
 # mean touching ingest.py's already crash-safety-tuned bulk/marker flow for
 # a text source (Tesseract, forked as a subprocess) that has nothing to do
 # with the sha256-confirmed-before-marked guarantee that flow provides.
-# Scoped to image files only for now, not scanned PDFs (which would need
-# PDF rasterization tooling too - a real gap, left as a known limitation
-# rather than attempted here).
+# Image files only; PDFs go through maybe_ocr_pdf below.
 maybe_ocr() {
     local final_path="$1" mime ocr_languages ocr_timeout text
     # Defaults to on when "ocr" is absent entirely, so an existing deis.cfg
@@ -595,6 +594,52 @@ maybe_ocr() {
     text="$(timeout "${ocr_timeout}" tesseract -l "${ocr_languages}" "${final_path}" stdout 2>/dev/null)"
     if [[ -n "${text//[[:space:]]/}" ]]; then
         printf '%s\n' "${text}" > "${final_path}.ocr.txt"
+        log OCR "Extracted OCR text: ${final_path}.ocr.txt"
+    fi
+}
+
+# OCR for scanned PDFs: same sidecar as maybe_ocr, but only for a PDF without
+# any text of its own. That is one cheap whole-document check, so ordinary
+# PDFs are neither slowed down nor indexed twice; the price is that scanned
+# pages in a PDF that also has real text pages are not OCR'd.
+#
+# Pages are rendered one at a time and piped straight to tesseract.
+# -scale-to fixes the long side in pixels (about 215 dpi for A4) whatever size
+# the page claims to be, so a hostile page size cannot exhaust memory.
+# extract_timeout covers the whole document, ocr_pdf_max_pages the page count;
+# hitting either keeps the text found so far and is logged, never silent.
+maybe_ocr_pdf() {
+    local final_path="$1" mime ocr_languages max_pages pages last page remaining deadline text="" page_text
+    config_true_default ocr true || return 0
+    config_true_default ocr_pdf true || return 0
+    mime="$(file --mime-type -b -- "${final_path}" 2>/dev/null)"
+    [[ "${mime}" == "application/pdf" ]] || return 0
+    deadline=$((SECONDS + $(config_int extract_timeout "${EXTRACT_TIMEOUT_DEFAULT}")))
+    # No page count means encrypted or broken: nothing to render.
+    pages="$(timeout 60 pdfinfo "${final_path}" 2>/dev/null | awk '/^Pages:/ {print $2}')"
+    [[ "${pages}" =~ ^[0-9]+$ ]] || return 0
+    [[ -z "$(timeout 60 pdftotext "${final_path}" - 2>/dev/null | tr -d '[:space:]' | head -c 1)" ]] || return 0
+
+    ocr_languages="$(read_cfg ocr_languages)"
+    [[ -z "${ocr_languages}" ]] && ocr_languages="eng"
+    max_pages="$(config_int ocr_pdf_max_pages "${OCR_PDF_MAX_PAGES_DEFAULT}")"
+    last="${pages}"
+    if (( pages > max_pages )); then
+        last="${max_pages}"
+        log OCR "Only the first ${max_pages} of ${pages} pages will be OCR'd (ocr_pdf_max_pages): ${final_path}"
+    fi
+    for (( page = 1; page <= last; page++ )); do
+        remaining=$((deadline - SECONDS))
+        if (( remaining <= 0 )); then
+            log OCR "OCR timed out, stopped before page ${page} of ${pages}: ${final_path}"
+            break
+        fi
+        page_text="$(timeout "${remaining}" pdftoppm -f "${page}" -l "${page}" -gray -scale-to 2500 "${final_path}" 2>/dev/null \
+            | timeout "${remaining}" tesseract -l "${ocr_languages}" stdin stdout 2>/dev/null)"
+        [[ -n "${page_text//[[:space:]]/}" ]] && text+="${page_text}"$'\n'
+    done
+    if [[ -n "${text}" ]]; then
+        printf '%s' "${text}" > "${final_path}.ocr.txt"
         log OCR "Extracted OCR text: ${final_path}.ocr.txt"
     fi
 }
@@ -818,6 +863,7 @@ process_zip_like() {
             log COPIED "Not an archive, left/copied as-is: ${path}"
             maybe_decrypt_document "${final_path}"
             maybe_ocr "${final_path}"
+            maybe_ocr_pdf "${final_path}"
             maybe_export_access_tables "${final_path}"
             maybe_split_mailbox "${final_path}"
             maybe_extract_mail_attachments "${final_path}"
@@ -980,7 +1026,7 @@ process_one_file() {
 
 export -f log read_cfg config_true config_true_default config_int load_passwords \
     sanitize_component safe_copy place_sanitized dispose_of_original multivolume_family \
-    queue_new_files json_escape record_lineage_edge record_decrypted_password check_archive_safety maybe_ocr \
+    queue_new_files json_escape record_lineage_edge record_decrypted_password check_archive_safety maybe_ocr maybe_ocr_pdf \
     maybe_export_access_tables maybe_split_mailbox maybe_extract_mail_attachments \
     maybe_decrypt_document decrypt_office_document decrypt_pdf_document try_extract \
     is_pst_like is_ole_document is_zip_based_document is_pdf_document is_ooxml_or_odf_zip \

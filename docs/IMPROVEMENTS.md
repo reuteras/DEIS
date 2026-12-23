@@ -136,7 +136,7 @@ Recording these so they are not re-litigated later:
   against hostile archives generated at test time - nested zip → tar.gz → zip, zip-slip,
   decompression bomb, truncated archive, known and unknown passwords - and checks that each
   one is either extracted or listed in exactly the status file that explains why not, and that
-  an image of text gets its OCR sidecar. It then runs the real setup script and ingest
+  an image of text and a scanned PDF get their OCR sidecars. It then runs the real setup script and ingest
   container against a throwaway single-node Elasticsearch, and checks that every extracted file
   became a document with the right status, content and `source_chain`.
 - Reproduce each failure before fixing it. Kill the ingest container mid-run and confirm the

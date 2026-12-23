@@ -69,6 +69,13 @@ extract_timeout=1800
 # e.g. eng+swe.
 ocr=true
 ocr_languages=eng
+# The same for scanned PDFs (needs ocr=true too): a PDF without any text of
+# its own is OCR'd page by page. Far slower than a single image, so at most
+# ocr_pdf_max_pages pages per file, and extract_timeout seconds in total;
+# logs/unpack.log says when either cut a document short. A PDF that has some
+# real text is never OCR'd, even if other pages in it are scans.
+ocr_pdf=true
+ocr_pdf_max_pages=100
 # MS Access (.mdb/.wdb) table export (docs/IMPROVEMENTS.md item 21) - Tika
 # has no Access parser, so these otherwise index with content_length: 0.
 # Exports every table to a "<name>.<table>.csv" sidecar via mdbtools,

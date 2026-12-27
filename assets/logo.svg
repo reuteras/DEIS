@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>DEIS</title>
+  <rect width="512" height="512" fill="#f3f6f5"/>
+  <path d="M320 320 L432 432" fill="none" stroke="#0f766e" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="144" y="144" width="144" height="24" rx="12" fill="#8b96a5"/>
+  <rect x="144" y="184" width="120" height="24" rx="12" fill="#8b96a5"/>
+  <rect x="144" y="224" width="144" height="24" rx="12" fill="#f59e0b"/>
+  <rect x="144" y="264" width="96" height="24" rx="12" fill="#8b96a5"/>
+  <circle cx="216" cy="216" r="136" fill="none" stroke="#14b8a6" stroke-width="40" stroke-dasharray="0 14 185.6 14"/>
+</svg>

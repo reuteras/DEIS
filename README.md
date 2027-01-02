@@ -625,8 +625,7 @@ Add notable changes to `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) in the 
 makes them. Release when there is something users should know about: a new feature, a fix, a
 security fix, or a change they have to act on.
 
-1. In a pull request, move the unreleased entries to a new `## [X.Y.Z] - YYYY-MM-DD` section,
-   update the links at the bottom, set the same `version` in `bin/pyproject.toml` and run `uv lock`.
+1. In a pull request, move the unreleased entries to a new `## [X.Y.Z] - YYYY-MM-DD` section, update the links at the bottom, set the same `version` in `bin/pyproject.toml` and run `uv lock`.
 2. When it is merged and the checks on `main` are green, publish that section as the release notes:
 
 ```bash

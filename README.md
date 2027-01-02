@@ -389,6 +389,12 @@ Setup Elasticsearch and Kibana by which will start a configuration container and
 uv run deis setup
 ```
 
+### New releases
+
+To be notified of new versions, choose **Watch** > **Custom** > **Releases** on the
+[GitHub page](https://github.com/reuteras/DEIS). What changed is in [CHANGELOG.md](CHANGELOG.md);
+read it before you update.
+
 ## Run all steps
 
 To run all steps in **DEIS** run.
@@ -612,6 +618,27 @@ just test
 
 This also runs `ruff check`/`ruff format --check`. CI runs the same checks on every push and
 pull request (`.github/workflows/tests.yml`).
+
+### Making a release
+
+Add notable changes to `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) in the pull request that
+makes them. Release when there is something users should know about: a new feature, a fix, a
+security fix, or a change they have to act on.
+
+1. In a pull request, move the unreleased entries to a new `## [X.Y.Z] - YYYY-MM-DD` section,
+   update the links at the bottom, set the same `version` in `bin/pyproject.toml` and run `uv lock`.
+2. When it is merged and the checks on `main` are green, publish that section as the release notes:
+
+```bash
+git switch main && git pull
+version=X.Y.Z
+awk -v v="$version" '/^## \[|^\[/ {p = index($0, "## [" v "]") == 1; next} p' CHANGELOG.md > /tmp/deis-notes.md
+cat /tmp/deis-notes.md   # check it before publishing
+gh release create "v$version" --target "$(git rev-parse HEAD)" --title "v$version" --notes-file /tmp/deis-notes.md
+```
+
+Releases are immutable: a published tag can't be moved or reused, so a mistake is fixed in a new
+version.
 
 ## Search tips
 
